@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/xyztony999/deck-loop/main/assets/brand/icon-128.png" width="72" alt="deck-loop"></p>
+
 # deck-loop 插件 · agent 驱动幻灯片创作
 
 coding agent 出推理（消耗你的 coding plan），deck-loop 出确定性状态机：不可变版本树、

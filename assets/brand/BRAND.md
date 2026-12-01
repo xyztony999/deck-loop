@@ -1,31 +1,42 @@
 # Deck-Loop — Brand Guidelines
 
+## 设计语言（07 v2.0）
+
+环形循环箭头（Loop，270° + 右上缺口 + 箭头指入）环绕错位双层幻灯片（Deck）。
+主色 `#6b8ab5`（= `--dl-primary`），暗色瓦片底 `#1f1f1f`（= `--dl-bg-container`）。
+平面无渐变；比例按 16–32px 小尺寸可读性调优（2026-12 精修）。
+
 ## Logo Files
+
+### 0. Masters（设计源，改标只改这里再重跑渲染）
+| File | Usage |
+|------|-------|
+| `logo-mark.svg` | 裸标 master（透明底，512 viewBox）——web/public/logo.svg、LogoMark.vue 的几何源 |
+| `icon-tile.svg` | 暗色瓦片 master（圆角方 + 72% 缩放标）——所有 PNG 图标由此渲染 |
+
+渲染脚本：`mcp-server/scripts/render-brand.mjs`（playwright-core + 系统 Edge；
+产物覆盖下方 PNG 全集与 web/public/favicon.png）。
 
 ### 1. Full Logo (icon + wordmark)
 | File | Usage |
 |------|-------|
-| `logo-full-light.svg` | Primary — light backgrounds |
+| `logo-full.svg` | **主题无关锁版**（文字用主色，README 等亮暗背景通用） |
+| `logo-full-light.svg` | Light backgrounds |
 | `logo-full-dark.svg` | Dark backgrounds |
-| `logo-full-800w.png` / `400w.png` | README header, presentations |
-| `logo-full-mono-black.svg` | Single-color printing |
-| `logo-full-mono-white.svg` | Single-color on dark |
+| `logo-full-800w.png` | README 头图、演示 |
+| `og-image.png` / `twitter-header.png` / `github-social-preview.png` | 社交分享横幅（暗底） |
 
-### 2. Icon Only (avatar, favicon, app icon)
+### 2. Icon Only (avatar, favicon, app icon, **marketplace plugin icon**)
 | File | Usage |
 |------|-------|
-| `icon-light.svg` / `icon-dark.svg` | SVG icon |
-| `icon-mono-black.svg` / `icon-mono-white.svg` | Single-color |
+| `icon-mono-black.svg` / `icon-mono-white.svg` | 单色标 |
 | `icon-1024.png` | App Store |
-| `icon-512.png` | Google PWA, high-res |
+| `icon-512.png` | **ZCode/Claude 市场插件图标**（marketplace.json `icon`）、PWA |
 | `icon-256.png` | Windows tile |
-| `icon-192.png` | Android PWA manifest |
-| `icon-180.png` | Apple touch icon |
-| `icon-128.png` | Medium UI |
-| `icon-64.png` | Small UI |
-| `icon-48.png` / `icon-32.png` / `icon-16.png` | Favicons |
-| `favicon.ico` | Browser favicon |
-| `icon-512.webp` | Web optimized |
+| `icon-192.png` / `icon-180.png` / `icon-128.png` / `icon-64.png` / `icon-48.png` / `icon-32.png` / `icon-16.png` | PWA / Apple touch / UI / favicon |
+| `favicon.ico` | Browser favicon（历史文件，可保留） |
+
+> 2026-12：旧「双气泡循环」版渲染资产（logo-full-mono-*、icon-512.webp、400w）已随精修重制移除。
 
 
 ### 4. Social Media

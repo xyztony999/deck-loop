@@ -30,6 +30,7 @@ const entry = {
   description,
   description_i18n: { en: description, 'zh-CN': descriptionZh },
   version: manifest.version,
+  icon: 'https://raw.githubusercontent.com/xyztony999/deck-loop/main/assets/brand/icon-512.png',
   author: { name: 'deck-loop' },
   license: 'AGPL-3.0-only',
   category: 'productivity',

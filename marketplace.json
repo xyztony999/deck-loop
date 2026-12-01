@@ -29,7 +29,8 @@
         "pptx",
         "幻灯片",
         "演示文稿"
-      ]
+      ],
+      "icon": "https://raw.githubusercontent.com/xyztony999/deck-loop/main/assets/brand/icon-512.png"
     }
   ]
 }

@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><path fill="#ffffff" d="M 28 28 h 52 a 12 12 0 0 1 12 12 v 26 a 12 12 0 0 1 -12 12 h -30 l -14 12 v -12 h -8 a 12 12 0 0 1 -12 -12 v -26 a 12 12 0 0 1 12 -12 z"/><rect width="34" height="6" x="38" y="40" fill="#ffffff" opacity=".95" rx="3"/><rect width="24" height="6" x="38" y="52" fill="#ffffff" opacity=".6" rx="3"/><path fill="#ffffff" d="M 62 74 h 36 a 10 10 0 0 1 10 10 v 18 a 10 10 0 0 1 -10 10 h -22 l -10 9 v -9 h -4 a 10 10 0 0 1 -10 -10 v -18 a 10 10 0 0 1 10 -10 z"/><rect width="24" height="5" x="72" y="85" fill="#ffffff" opacity=".85" rx="2.5"/><rect width="16" height="5" x="72" y="94" fill="#ffffff" opacity=".55" rx="2.5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    Deck-Loop master mark (bare, transparent bg) — 07 v2.0 design language.
+    Loop arrow: 270° ring, gap top-right, arrow into gap (loop direction).
+    Deck: layered slide stack, optically centered; proportions tuned for 16–32px.
+    Color #ffffff = --dl-primary. Flat, no gradients.
+  -->
+  <path d="M448 256 A192 192 0 1 1 256 64" fill="none" stroke="#ffffff" stroke-width="52" stroke-linecap="round"/>
+  <path d="M236 12 L340 62 L236 112 Z" fill="#ffffff"/>
+  <rect x="166" y="196" width="180" height="116" rx="18" fill="#ffffff" opacity="0.30" transform="translate(18,18)"/>
+  <rect x="166" y="196" width="180" height="116" rx="18" fill="#ffffff"/>
+</svg>

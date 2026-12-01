@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Deck-Loop mark">
+  <!--
+    Deck-Loop master mark (bare, transparent bg) — 07 v2.0 design language.
+    Loop arrow: 270° ring, gap top-right, arrow into gap (loop direction).
+    Deck: layered slide stack, optically centered; proportions tuned for 16–32px.
+    Color #6b8ab5 = --dl-primary. Flat, no gradients.
+  -->
+  <path d="M448 256 A192 192 0 1 1 256 64" fill="none" stroke="#6b8ab5" stroke-width="52" stroke-linecap="round"/>
+  <path d="M236 12 L340 62 L236 112 Z" fill="#6b8ab5"/>
+  <rect x="166" y="196" width="180" height="116" rx="18" fill="#6b8ab5" opacity="0.30" transform="translate(18,18)"/>
+  <rect x="166" y="196" width="180" height="116" rx="18" fill="#6b8ab5"/>
+</svg>

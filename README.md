@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/logo-full.svg" width="340" alt="deck-loop"></p>
+
 # Deck-Loop — agent 驱动演示文稿创作 + Web 管理站
 
 用自然语言驱动 AI 生成演示文稿类内容（多形态抽象，首期演示文稿），并以**语言指令**持续微调：整稿级与定向级（选中某页/文本块/图片元素）调整、版本树自动留档（可对比/回退/分叉）、品牌规范与话术沉淀、定稿导出（PDF/图片，PPTX beta）与演示放映。

@@ -2,6 +2,12 @@
 
 # Deck-Loop — agent 驱动演示文稿创作 + Web 管理站
 
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+[![CI](https://github.com/xyztony999/deck-loop/actions/workflows/ci.yml/badge.svg)](https://github.com/xyztony999/deck-loop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/xyztony999/deck-loop?display_name=tag)](https://github.com/xyztony999/deck-loop/releases/latest)
+
+> 发版规则见 [RELEASING.md](RELEASING.md)，参与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
 用自然语言驱动 AI 生成演示文稿类内容（多形态抽象，首期演示文稿），并以**语言指令**持续微调：整稿级与定向级（选中某页/文本块/图片元素）调整、版本树自动留档（可对比/回退/分叉）、品牌规范与话术沉淀、定稿导出（PDF/图片，PPTX beta）与演示放映。
 
 **形态**（ADR-018）：**coding agent 创作 + Web 管理站，云端 PG 单源**。AI 产出交 coding agent（ZCode 等，消耗 coding plan）经 MCP 直写；`web/` 管理素材与产出内容（Vue3 + AntdV，浏览器侧预览放映 + 产物下载）；`mcp-server/` 双模式（`DECK_LOOP_MODE=local|remote`，远程与网站同库实时读写，本地 SQLite 离线可选）；`plugin/` ZCode 薄包装。云端单服务（NestJS 10 + PostgreSQL/TypeORM，56 端点）为唯一数据源，**零 AI 网关、零服务端渲染**。Tauri 桌面客户端已移除（git 历史可恢复）。

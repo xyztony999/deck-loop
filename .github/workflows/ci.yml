@@ -21,10 +21,10 @@ jobs:
         working-directory: server-node
     steps:
       - uses: actions/checkout@v4
-      # pnpm 锁 10（11 的 minimum-release-age 与本仓锁文件不兼容）
+      # pnpm 锁 12：精确版本由各包 package.json 的 packageManager 钉住（2026-12-24 实测：pnpm 10 的锁文件在 pnpm 12 下原样可用）
       - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12
       - uses: actions/setup-node@v4
         with:
           node-version: 24

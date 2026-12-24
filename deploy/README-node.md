@@ -105,7 +105,7 @@ web/ 为纯 Web 管理站（Vue3 + AntdV4，779f3d6 client/ 恢复剥 Tauri）�
 
 ```bash
 cd web
-pnpm install          # pnpm 10
+pnpm install          # pnpm 12
 pnpm typecheck && pnpm test && pnpm build   # 三绿后产物在 web/dist/
 ```
 

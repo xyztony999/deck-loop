@@ -1,0 +1,5 @@
+# pnpm 11+ 不再读取 package.json 的 pnpm 字段，构建设置放在这里。
+# pnpm 12 默认不执行依赖的安装脚本；esbuild 与 @nestjs/core 的 postinstall 照常放行。
+allowBuilds:
+  esbuild: true
+  "@nestjs/core": true

@@ -4,14 +4,9 @@
   "description": "deck-loop v3 backend — NestJS 10 + TypeORM 0.3 / PostgreSQL single service (ADR-006/008/016)",
   "private": true,
   "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=20"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@nestjs/core",
-      "esbuild"
-    ]
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.scripts.json",

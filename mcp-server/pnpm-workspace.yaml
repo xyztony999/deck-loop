@@ -1,0 +1,6 @@
+# pnpm 11+ 不再读取 package.json 的 pnpm 字段，构建设置放在这里。
+# pnpm 12 默认不执行依赖的安装脚本：better-sqlite3 的 install 负责下载/编译原生二进制，esbuild 的 postinstall
+# 校验/就地启用原生二进制，两者放行。
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true

@@ -4,17 +4,12 @@
   "description": "deck-loop MCP server — 双模式（local sql.js / remote 登录），coding agent 出推理（coding plan），deck-loop 出确定性状态机（ADR-017/018/019）",
   "private": true,
   "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=20"
   },
   "bin": {
     "deck-loop-mcp": "dist/main.js"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "better-sqlite3",
-      "esbuild"
-    ]
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

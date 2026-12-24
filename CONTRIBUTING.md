@@ -7,7 +7,7 @@ Deck-Loop 用自然语言驱动 AI 生成与微调演示文稿，并提供 Web �
 | 依赖 | 版本 | 说明 |
 |---|---|---|
 | Node.js | 24（插件 / 服务端 CI 用） | `mcp-server` 要求 Node ≥ 20 |
-| pnpm | 10 | 各包独立锁文件（CI 固定 pnpm 10） |
+| pnpm | 12（需 Node ≥ 22；精确版本由各包 `package.json` 的 `packageManager` 钉住） | 各包独立锁文件（CI 固定 pnpm 12）；依赖构建脚本的放行清单在各包 `pnpm-workspace.yaml` |
 | PostgreSQL | — | 云端服务单源（本地 SQLite 用于 mcp-server local 模式 / 测试用 pg-mem） |
 
 ```bash

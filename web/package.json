@@ -2,6 +2,7 @@
   "name": "deck-loop-web",
   "private": true,
   "version": "0.1.0",
+  "packageManager": "pnpm@12.30.1",
   "type": "module",
   "description": "Deck-Loop Web 管理站（Vue3 + AntdV4，ADR-018 云端 PG 单源；自 779f3d6 client/ 恢复剥 Tauri）",
   "scripts": {
@@ -27,11 +28,6 @@
     "unplugin-vue-components": "^0.27.5",
     "vite": "^5.4.8",
     "vue-tsc": "^2.1.10"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   },
   "engines": {
     "node": ">=20"

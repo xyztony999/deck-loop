@@ -61,7 +61,7 @@ cd server-node && pnpm i && pnpm build && pnpm run start:dev
 # Web 管理站（dev 5173，vite 代理 /api → 后端）
 cd web && pnpm i && pnpm dev
 
-# MCP（Node >= 20，pnpm 10）
+# MCP（运行需 Node >= 20；构建用 pnpm 12）
 cd mcp-server && pnpm i && pnpm build
 pnpm start                                          # local 模式（缺省）：~/.deck-loop/ SQLite
 DECK_LOOP_MODE=remote DECK_LOOP_API_URL=https://api.<域名>/api \

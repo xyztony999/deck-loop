@@ -3,9 +3,17 @@
 | 属性 | 值 |
 |------|-----|
 | 模块 | deck-loop 全量 |
-| 版本 | v1.3 |
-| 日期 | 2026-11-25 |
-| 输入 | D0 澄清报告 v1.0 / BA·AA·FL v1.0；v1.3 增量：D0-web-management-2026-11-25 / ADR-018 / prd-web-management v1.0 |
+| 版本 | v1.4 |
+| 日期 | 2026-12-26 |
+| 输入 | D0 澄清报告 v1.0 / BA·AA·FL v1.0；v1.3 增量：D0-web-management-2026-11-25 / ADR-018 / prd-web-management v1.0；v1.4 增量：D0-official-site-2026-12-26 / official-site-architecture v1.0 / prd-official-site v1.0 |
+
+> **增量注记（official-site，2026-12-26，official-site-20261226）**：本版本为增量注记，不重写
+> 历史正文。新增支撑域上下文「官网与文档域」（§1 增一行）：**无聚合根、无域内对象、无
+> 子流程、无关联领域对象**——官网是纯静态站，页面、导航配置、搜索索引与接口参考生成物
+> 均为构建期产物或展示数据，归入过程数据（§8 增三行）。它与既有各域的关系是构建期单向
+> 只读（从代码抽取对外契约），不参与任何跨域集成。**核心域 Deck/DeckVersion 与支撑域三
+> 个聚合根、账号域 ApiToken 零变更；无新增表、无新增枚举、无新增领域事件。**
+> 详见 00-architecture/official-site-architecture.md 与 02-detailed/prd/prd-official-site.md。
 
 > **增量注记（ADR-018，2026-11-25，web-mgmt-20261125）**：本版本为增量注记，不重写
 > 历史正文。变更四点：① **新增聚合根 ApiToken**（账号域，通用薄建模，dl_api_token
@@ -32,6 +40,7 @@
 | ~~渠道偏好域~~（退役 v1.3） | 基础数据域 | ~~渠道偏好 ChannelPreference~~ | ~~用户级生成资源配置~~（ADR-018 移除） | — |
 | ~~AI 网关域~~（退役 v1.3） | 通用域（平台） | ~~生成任务 GenerationTask~~（转历史只读审计） | ~~provider 适配/路由/任务调度/计量~~（ADR-018 移除） | — |
 | 账号域 | 通用域（平台） | 账号 Account、**个人 API token ApiToken（新增 v1.3）** | 注册登录/会话/多端同步（仅 MCP 本地离线）/**MCP 远程鉴权凭证** | 全部域（提供 user 上下文） |
+| 官网与文档域（新增 v1.4） | 支撑域 | 无（纯静态内容站，无聚合根） | 介绍 / 接入指引 / 使用帮助 / 接口参考 / 自部署指南；接口参考由代码生成 | 全部域（构建期单向只读其对外契约；无运行时集成） |
 
 存储映射（v3，ADR-012）：领域对象 → MongoDB collection，沿用核心前缀 `dl_`（slots.table_prefixes.core 语义保留），字段语义不变；嵌入/引用策略在 D3 文档（01-solution 各 api 文档）确定。版本快照 DeckVersion.content 保持不可变 JSON 文档。
 
@@ -166,6 +175,9 @@ QUEUED/RENDERING → CANCELLED(已取消)
 | API token 明文（新增 v1.3） | P4 请求/响应结构 | 仅签发 VO 一次性返回，不落库不记日志（库内 SHA-256 哈希） |
 | MCP 远程错误透传载荷（新增 v1.3） | P5 集成载荷 | Result{status,code,msg} 原样转 MCP 错误回执，不翻译不吞码 |
 | token status（ACTIVE/EXPIRED/REVOKED）（新增 v1.3） | P2 展示数据 | 由 revoked_at/expires_at 派生，不落状态列 |
+| 页面、导航与页内目录（新增 v1.4，官网与文档域） | P2 展示数据 | 构建期产物；无业务语义，不入模型 |
+| 站内搜索索引（新增 v1.4，官网与文档域） | P7 计算中间值 | 构建期由页面正文生成，随站点发布；不持久化为业务数据 |
+| 接口参考生成物与人工注释层（新增 v1.4，官网与文档域） | P5 集成载荷 | 从 `server-node/`、`mcp-server/` 的对外契约抽取并与注释合并；是既有域契约的只读投影，不是独立模型 |
 
 ## 9. 设计决策记录（与 knowledge/design-decisions/index.md 对齐）
 
@@ -192,6 +204,7 @@ QUEUED/RENDERING → CANCELLED(已取消)
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| v1.4 | 2026-12-26 | 增量注记（official-site，official-site-20261226）：§1 增「官网与文档域」（支撑域，无聚合根，构建期单向只读）；§8 增三类过程数据（页面与导航 / 搜索索引 / 接口参考生成物与注释层）。**无新聚合根，核心域与支撑域、账号域聚合根零变更；无新增表、枚举与领域事件** |
 | v1.3 | 2026-11-25 | ADR-018 增量注记（web-mgmt-20261125）：新增 ApiToken 聚合根（账号域，A1-A4 4/4，dl_api_token）；AI 网关域/渠道偏好域退役（GenerationTask/UsageRecord 历史只读、ChannelPreference/ChannelModel 移除）；§5 agent 直写承接生成/调整子流程 I/O 注记；§7 增 MCP 远程 OHS+PL 集成行与本地同步收窄行；§8 增 token 明文/错误透传/status 派生过程数据；§9 增 ADR-018。**核心域 Deck/DeckVersion 与支撑域三聚合根零变更** |
 | v1.2 | 2026-10-08 | 复议修订（D0-v3 §5）：§9 ADR 表与 knowledge/design-decisions/index.md 重新逐行对齐（ADR-011 改宝塔 Node 项目部署+服务器既有 MongoDB、Docker Compose 备选；ADR-013 改多端同步保留，游标=Mongo Date 毫秒+(id) 复合推进）；§1 账号域职责恢复「注册登录/会话/多端同步」。对象清单与存储映射不变。 |
 | v1.1 | 2026-10-08 | v3 技术栈重定向（D0-v3）：§9 ADR 表与 knowledge/design-decisions/index.md 对齐（ADR-001/006/010 改写为 v3 口径，ADR-007~009 补齐，ADR-011/012/013 新增）；账号域职责收缩（当版曾裁撤多端同步，ADR-013，未含同步相关对象与过程数据）；存储映射注记改 MongoDB collection 口径（dl_ 前缀保留，嵌入策略 D3 定，ADR-012）；对象清单（Account/UsageRecord 等）不变。 |

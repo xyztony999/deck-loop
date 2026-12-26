@@ -1,0 +1,455 @@
+# MCP 工具注释层（api-official-site-content.md §4.1.3）
+# 键为工具名；summary 中文一句话（不超过 40 字）、returns（返回要点）、errors（错误码，须在注册表内）必填。
+# notes 为可选 Markdown 备注；example 为可选调用参数（键须为工具入参）；remoteEndpoints 为远程模式对应的端点（不含 /api 前缀）。
+
+deck_create:
+  summary: 新建草稿状态的创作物，返回 deckId 与 deckCode。
+  returns:
+    - deckId：创作物 ID
+    - deckCode：创作物业务编码（DL+日期+4 位序号）
+  errors:
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 创作物类型固定为 DECK，初始状态为 DRAFT，活动分支为 main，版本树为空；defaultBrandKitId 须指向存在且未删除的品牌规范。
+  example:
+    deckName: 2026 年第三季度业务复盘
+    topic: 回顾营收、交付与下季度计划
+  remoteEndpoints:
+    - POST /deck/deck/save
+
+deck_list:
+  summary: 分页查询创作物，可按名称、状态与归档范围筛选。
+  returns:
+    - records[]：创作物列表行（含 deckId、deckName、deckStatus、currentVersionSeq、versionCount、adjustCount、activeBranch 等）
+    - total、pageNum、pageSize
+  errors: []
+  notes: 默认不包含已归档创作物；archivedScope=1 时只查已归档。
+  remoteEndpoints:
+    - POST /deck/deck/list
+
+deck_get:
+  summary: 查询创作物详情，含状态、版本指针、大纲与统计。
+  returns:
+    - deckId、deckCode、deckName、deckStatus、activeBranch
+    - currentVersionId、finalVersionId
+    - draftOutline、stats、operList 等
+  errors:
+    - BIZ_DECK_NOT_FOUND
+  notes: 读取版本内容请使用 version_get。
+  remoteEndpoints:
+    - POST /deck/deck/detail
+
+deck_update:
+  summary: 修改创作物名称、主题与需求描述，仅草稿或迭代中可用。
+  returns:
+    - deckId
+    - deckCode
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 已定稿或已归档的创作物不能编辑基本信息。
+  example:
+    deckId: "1234567890123456789"
+    deckName: 2026 年第三季度业务复盘
+    topic: 回顾营收、交付与下季度计划
+    requirement: 面向管理层，控制在 10 页以内
+  remoteEndpoints:
+    - POST /deck/deck/save
+
+outline_save:
+  summary: 保存创作物大纲，仅草稿状态可写，首版后只读。
+  returns:
+    - deckId
+    - nodeCount：保存的节点数量
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_OUTLINE_INVALID
+  notes: 节点数量 1 到 50；节点标题不超过 50 字；每条要点不超过 200 字；备注不超过 500 字；pageHint 为整数。
+  example:
+    deckId: "1234567890123456789"
+    nodes:
+      - title: 背景与目标
+        points:
+          - 本季度业务概况
+          - 需要解决的问题
+        pageHint: 2
+      - title: 关键结果
+        points:
+          - 核心指标完成情况
+        pageHint: 3
+  remoteEndpoints:
+    - POST /deck/deck/outline-save
+
+deck_finalize:
+  summary: 定稿当前版本，定稿后可发起导出。
+  returns:
+    - deckId
+    - deckStatus：FINALIZED
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_DECK_TASK_RUNNING
+  notes: 仅迭代中状态可定稿；当前须有版本；有进行中的任务时拒绝；定稿时锚定当前版本为定稿版本。
+  remoteEndpoints:
+    - POST /deck/deck/finalize
+
+deck_unfinalize:
+  summary: 解锁定稿，回到迭代中状态继续写入版本。
+  returns:
+    - deckId
+    - deckStatus：ITERATING
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 仅已定稿状态可解锁；定稿版本记录保留，便于追溯。
+  remoteEndpoints:
+    - POST /deck/deck/unfinalize
+
+deck_archive:
+  summary: 归档创作物，归档后不可写入版本或导出。
+  returns:
+    - deckId
+    - deckStatus：ARCHIVED
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_DECK_TASK_RUNNING
+  notes: 任意非归档状态可归档；会记录归档前状态，恢复时回到该状态。
+  remoteEndpoints:
+    - POST /deck/deck/archive
+
+deck_restore:
+  summary: 恢复已归档创作物到归档前状态。
+  returns:
+    - deckId
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 仅已归档状态可恢复。
+  remoteEndpoints:
+    - POST /deck/deck/restore
+
+deck_delete:
+  summary: 软删除已归档创作物，删除后不可自行恢复。
+  returns:
+    - deckId
+    - deleted：true
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 仅已归档状态可删除；这是破坏性操作，调用前须获得用户明确授权。
+  remoteEndpoints:
+    - POST /deck/deck/delete
+
+version_create:
+  summary: 写入新版本，是内容的唯一写入口，自动判断来源类型。
+  returns:
+    - versionId、versionSeq
+    - sourceType：FULL_GENERATE / FULL_ADJUST / TARGETED_ADJUST
+    - taskId：合成为 agent-流水号
+    - branchName
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_VERSION_TARGET_INVARIANCE
+    - BIZ_VERSION_BRANCH_EXISTS
+  notes: |
+    来源类型自动判断：带 scope 为 TARGETED_ADJUST，有基线为 FULL_ADJUST，否则为 FULL_GENERATE。
+    定向调整要求页数不增不减、非目标页与块逐字节不变、pageId 与 blockId 全部保留，越界即拒绝且不产版本。
+    首版写入后创作物从草稿转为迭代中；首次写入受 pages 1 到 200、instruction 不超过 2000 字、content 不超过 2MB 的红线约束。
+  example:
+    deckId: "1234567890123456789"
+    instruction: 生成一套季度复盘演示文稿
+    content:
+      pages:
+        - pageId: p1
+          title: 季度复盘
+          blocks:
+            - blockId: p1-b1
+              blockType: TEXT
+              text: 营收与交付回顾
+  remoteEndpoints:
+    - POST /ver/version/agent-create
+
+version_tree:
+  summary: 查询版本谱系与分支列表，可限定活动分支或全量。
+  returns:
+    - deckId、deckStatus、activeBranch
+    - currentVersionId、finalVersionId
+    - tree[]：版本节点树（含 isCurrent、isFinal、operList 与 children）
+    - branches[]：分支列表
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+  notes: branchScope 默认 ACTIVE，只返回活动分支谱系；branches 始终返回全部分支。
+  remoteEndpoints:
+    - POST /ver/version/tree
+
+version_get:
+  summary: 读取版本详情，返回完整 content 与指令快照。
+  returns:
+    - versionId、deckId、versionSeq、branchName、parentVersionId
+    - sourceType、sourceTypeName、taskId
+    - instructionSnapshot、content、contentHash、pageCount
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+  notes: content 为完整页面树快照，修改内容前先读取基线并保留全部 pageId 与 blockId。
+  example:
+    versionId: "1234567890123456789"
+  remoteEndpoints:
+    - POST /ver/version/detail
+
+version_compare:
+  summary: 逐页逐块对比两个版本，返回差异类型与变更块。
+  returns:
+    - deckId、leftVersionId、rightVersionId
+    - sameHash：两版本内容哈希是否相同
+    - pages[]：页级差异（pageId、leftIndex、rightIndex、changeKind、diffBlocks[]）
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+    - BIZ_VERSION_SAME_COMPARE
+  notes: changeKind 取值为 NONE、STRUCTURE、TEXT、IMAGE、NEW、REMOVED；对比结果实时计算，不落库。
+  example:
+    deckId: "1234567890123456789"
+    leftVersionId: "1234567890123456789"
+    rightVersionId: "1234567890123456790"
+  remoteEndpoints:
+    - POST /ver/version/compare
+
+version_rollback:
+  summary: 把当前版本指针移到历史版本，不改写历史。
+  returns:
+    - deckId
+    - currentVersionId：回退后的当前版本
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 回退只移动指针，不删除也不改写已有版本；创作物须处于迭代中，已定稿时先解锁；不切换活动分支。
+  example:
+    deckId: "1234567890123456789"
+    versionId: "1234567890123456789"
+  remoteEndpoints:
+    - POST /ver/version/rollback
+
+version_fork:
+  summary: 从指定版本分叉出命名分支，复制快照为首版。
+  returns:
+    - deckId
+    - branchName
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+    - BIZ_VERSION_BRANCH_EXISTS
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 分支名在同一个创作物内唯一，最长 50 字；分叉成功后活动分支切换到新分支。
+  example:
+    deckId: "1234567890123456789"
+    versionId: "1234567890123456789"
+    branchName: 精简版
+  remoteEndpoints:
+    - POST /ver/version/fork
+
+asset_add:
+  summary: 从本地路径添加图片素材，返回 assetId 供内容块引用。
+  returns:
+    - assetId、assetUrl、thumbnailUrl
+    - width、height、fileHash
+    - duplicated：命中相同文件时为 true，复用已有素材
+  errors:
+    - BIZ_ASSET_TYPE_INVALID
+  notes: 支持 jpg、jpeg、png、svg、webp，单个文件不超过 10MB；相同内容复用已有素材记录；返回的 assetId 用于 IMAGE 块。
+  example:
+    filePath: /path/to/logo.png
+    assetName: 品牌标志
+    assetType: LOGO
+  remoteEndpoints:
+    - POST /asset/asset/upload
+
+asset_list:
+  summary: 分页查询素材列表，可按名称、类型与状态筛选。
+  returns:
+    - records[]：素材行（含 assetId、assetName、thumbnailUrl、assetType、assetStatus、refCount、fileSize 等）
+    - total、pageNum、pageSize
+  errors: []
+  remoteEndpoints:
+    - POST /asset/asset/list
+
+brandkit_save:
+  summary: 新建或编辑品牌规范，设置色彩、字体与 Logo 素材。
+  returns:
+    - brandKitId
+  errors:
+    - BIZ_BRANDKIT_LOGO_INVALID
+  notes: brandKitId 为空表示新建；logoAssetId 须指向启用状态的素材；colors.primary 为主色，assistants 为最多 16 个辅色。
+  example:
+    kitName: 公司主规范
+    colors:
+      primary: "#6b8ab5"
+      assistants:
+        - "#2f4368"
+    fonts:
+      title: Microsoft YaHei
+      body: Microsoft YaHei
+  remoteEndpoints:
+    - POST /asset/brandkit/save
+
+brandkit_list:
+  summary: 分页查询品牌规范列表。
+  returns:
+    - records[]：品牌规范行（含 brandKitId、kitName、colors、fonts、logoAssetId、isDefault 等）
+    - total、pageNum、pageSize
+  errors: []
+  remoteEndpoints:
+    - POST /asset/brandkit/list
+
+brandkit_set_default:
+  summary: 把指定品牌规范设为默认规范，用户维度唯一。
+  returns:
+    - brandKitId
+    - isDefault：true
+  errors: []
+  notes: 已是默认规范时幂等返回。
+  example:
+    brandKitId: "1234567890123456789"
+  remoteEndpoints:
+    - POST /asset/brandkit/set-default
+
+brandkit_delete:
+  summary: 删除品牌规范，默认规范或被创作物引用时拒绝。
+  returns:
+    - brandKitId
+    - deleted：true
+  errors:
+    - BIZ_BRANDKIT_IS_DEFAULT
+    - BIZ_ASSET_IN_USE
+  notes: 这是破坏性操作，调用前须获得用户明确授权；被创作物引用时返回 BIZ_ASSET_IN_USE。
+  remoteEndpoints:
+    - POST /asset/brandkit/delete
+
+prompt_save:
+  summary: 新建或编辑话术模板，校验占位符与适用场景。
+  returns:
+    - templateId
+  errors:
+    - BIZ_PROMPT_PLACEHOLDER_SYNTAX
+  notes: 标题不超过 50 字，正文不超过 2000 字；占位符写作 {名称}，最多 10 处；templateScene 取 WHOLE 或 TARGETED。
+  example:
+    title: 整稿优化
+    content: 请优化「{主题}」整稿，突出「{重点}」。
+    templateScene: WHOLE
+  remoteEndpoints:
+    - POST /asset/prompt/save
+
+prompt_list:
+  summary: 分页查询话术模板，可按标题内容与场景筛选。
+  returns:
+    - records[]：话术行（含 templateId、title、content、templateScene、category、useCount 等）
+    - total、pageNum、pageSize
+  errors: []
+  remoteEndpoints:
+    - POST /asset/prompt/list
+
+prompt_delete:
+  summary: 删除指定话术模板。
+  returns:
+    - templateId
+    - deleted：true
+  errors: []
+  notes: 这是破坏性操作，调用前须获得用户明确授权。
+  remoteEndpoints:
+    - POST /asset/prompt/delete
+
+export_deck:
+  summary: 导出定稿创作物为 PDF、图片包或 PPTX，返回本地产物路径。
+  returns:
+    - exportId、exportFormat
+    - filePath：本地产物文件路径
+    - fileSize：产物字节数
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_EXPORT_NOT_FINALIZED
+    - BIZ_EXPORT_UPLOAD_INVALID
+  notes: 须先定稿；PPTX 为 beta 能力，confirm 默认 true；渲染在本机使用系统 Edge 或 Chrome 执行，失败时自动把导出记录置为已失败；远程模式会把产物回传服务端。
+  example:
+    deckId: "1234567890123456789"
+    exportFormat: PDF
+  remoteEndpoints:
+    - POST /deliver/export/submit
+    - POST /deliver/export/upload
+    - POST /deliver/export/fail
+    - POST /asset/asset/file-url
+
+export_list:
+  summary: 分页查询导出记录，可按创作物、格式与状态筛选。
+  returns:
+    - records[]：导出记录行（含 exportId、exportCode、deckName、exportFormat、exportStatus、fileSize、errorMsg 等）
+    - total、pageNum、pageSize
+  errors: []
+  notes: exportStatus 可选 QUEUED、SUCCEEDED、FAILED、CANCELLED。
+  remoteEndpoints:
+    - POST /deliver/export/list
+
+preview_deck:
+  summary: 生成独立 HTML 放映预览，可指定任意版本，不要求定稿。
+  returns:
+    - deckId、versionId
+    - filePath：预览 HTML 路径
+    - pageCount：页数
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_VERSION_NOT_FOUND
+  notes: 默认预览当前指针版本，可用 versionId 指定任意版本；打开后用左右方向键或空格翻页，按 F 全屏。
+  example:
+    deckId: "1234567890123456789"
+    open: true
+  remoteEndpoints:
+    - POST /deck/deck/detail
+    - POST /ver/version/detail
+    - POST /asset/asset/file-url
+
+remote_connect:
+  summary: 连接远程 deck-loop 系统，推荐浏览器授权，凭据不进对话。
+  returns:
+    - 成功：mode、apiUrl、tokenPrefix、expiresAt
+    - 超时：connected 为 false，并返回 loginUrl 与提示
+  errors:
+    - BIZ_AUTH_CREDENTIALS
+  notes: |
+    推荐只传 apiUrl 走浏览器授权：插件在本机回环地址监听回调，打开网站授权页供你登录确认，token 自动回传，最长等待 120 秒。
+    也可传 email 与 password 直连，密码只在本机内存使用，不落盘。
+    apiUrl 须包含 /api 前缀，例如 https://你的域名/api。
+  example:
+    apiUrl: https://deckloop.example.com/api
+  remoteEndpoints:
+    - POST /auth/account/login
+    - POST /auth/token/issue
+
+remote_disconnect:
+  summary: 断开远程连接并回到本地模式，本地库保留。
+  returns:
+    - mode：local
+    - apiUrl、tokenPrefix、expiresAt 清空
+    - localDatabase：本地库路径
+  errors: []
+  notes: 只清本地连接配置，不删除本地库、素材与产物。
+  remoteEndpoints: []
+
+connection_status:
+  summary: 查看当前连接模式、API 基址、token 前缀与本地库路径。
+  returns:
+    - mode：local 或 remote
+    - apiUrl、tokenPrefix、expiresAt
+    - localDatabase
+  errors: []
+  notes: 只读取本地配置，不发起网络请求。
+  remoteEndpoints: []
+
+manage_open:
+  summary: 打开图形管理站，本地模式为内嵌站点，远程模式为你的网站。
+  returns:
+    - mode：local 或 remote
+    - url：管理站地址
+    - note：说明文字
+  errors: []
+  notes: 本地管理站只监听 127.0.0.1，随 MCP 进程存活；缺少 web 前端产物时返回错误（本地管理站未启用）。
+  example:
+    open: true
+  remoteEndpoints: []

@@ -19,6 +19,7 @@
 | 内容 | 路径 |
 |------|------|
 | Web 管理站（Vue3 + AntdV 4 暗色，素材/Deck/版本树/预览/下载/token；ADR-018） | `web/` |
+| 官网与文档站（VitePress 1.6.4 纯静态：介绍 / 指南 / API 参考 / 自部署；`site.yml` 发布到 deckloop.tonyxyz.cn） | `site/` |
 | MCP server（28 tools，local/remote 双模式，headless 三格式导出；ADR-017/018） | `mcp-server/` |
 | ZCode 插件薄包装（MCP 配置 + deck-loop skill + /new-deck） | `plugin/` |
 | 云端服务（NestJS + TypeORM/PostgreSQL，5 域 56 端点，PG 单源；ADR-018） | `server-node/` |
@@ -26,7 +27,7 @@
 | 品牌 kit（logo/icon/favicon 等，logoloom 产出） | `assets/brand/` |
 | 设计文档（架构 / PRD / API / PageSpec / Gate 报告） | `profiles/deck-loop/workspace/` |
 
-测试：后端 16 套件 / 105 用例（pg-mem）+ MCP 3 套件 / 32 用例（local 含真实 Edge headless 三格式 + remote 真实 HTTP）+ web 行为测试 5/5 与 typecheck/build 三绿。部署见 `deploy/README-node.md`（Nginx web 静态站 + /api 反代；迁移脚本 migrate-web-agent）。
+测试：后端 17 套件 / 116 用例（pg-mem）+ MCP 4 套件 / 42 用例（local 含真实 Edge headless 三格式 + remote 真实 HTTP）+ web 行为测试 10/10 与 typecheck/build 三绿 + 官网 `site/` 包 `pnpm check`（生成物漂移 / 死链 / 事实词表 / 首屏预算）与 `check:search` 通过。部署见 `deploy/README-node.md`（宝塔 Node 项目 + PostgreSQL；网关整站原样反代到 Node，Node 自托管 Web 管理站与 `/api` 前缀，ADR-020；迁移脚本 migrate-web-agent）。
 
 ### 沿革
 
@@ -68,7 +69,7 @@ DECK_LOOP_MODE=remote DECK_LOOP_API_URL=https://api.<域名>/api \
   DECK_LOOP_API_TOKEN=dlpat_... pnpm start          # remote：与网站同库（设置页签发 token）
 ```
 
-生产部署见 `deploy/README-node.md`（宝塔 Node 项目 + PostgreSQL + Nginx web 静态站 + /api 反代；上线先跑 `migrate-web-agent --dry-run`）。
+生产部署见 `deploy/README-node.md`（宝塔 Node 项目 + PostgreSQL；网关整站原样反代到 Node，Node 自托管 Web 管理站与 `/api` 前缀，ADR-020；上线先跑 `migrate-web-agent --dry-run`）。官网与文档站的构建与发布见 `site/` 与 `.github/workflows/site.yml`。
 
 ## 引擎绑定
 

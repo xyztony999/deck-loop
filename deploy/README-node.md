@@ -39,8 +39,8 @@ coding agent ──MCP 远程模式（X-Api-Token）──> https://<域名>/api
    sudo -u postgres psql -c "CREATE DATABASE deck_loop OWNER deck_loop;"
    # UniGate 同理另建库：CREATE DATABASE unigate OWNER unigate;（共实例，省一个数据库进程的内存）
    ```
-   表/索引**不随应用启动自动建**（运行时 `synchronize=false` 红线）：首次由 `node dist/scripts/init-schema.js`
-   一次性建表（见 runbook）；此后 schema 变更走显式脚本。密码建议用 hex（避免 URL 编码问题）
+   表/索引**不随应用启动自动建**（运行时 `synchronize=false` 红线）：首次由 `node server-node/dist/scripts/init-schema.js`
+   （在 /www/wwwroot/deck-loop 下执行）一次性建表（见 runbook）；此后 schema 变更走显式脚本。密码建议用 hex（避免 URL 编码问题）
 
 ## 2. 上传工程
 
@@ -48,9 +48,10 @@ coding agent ──MCP 远程模式（X-Api-Token）──> https://<域名>/api
 # 本机打包（不含 node_modules）
 cd server-node && npm run build   # 确认 dist/ 最新
 tar --exclude node_modules --exclude .git -czf ../deck-node.tgz .
-# 【自动部署】main push 且三门禁全绿时，CI 自动完成：上传 → 备份（/www/backup/deck-loop，
-# 留 5 份）→ 解包 → pnpm install --prod → 重启（杀进程由宝塔守护拉起，兜底手动 nohup）
-# → 健康检查（18080 /auth/login 探活）→ 失败自动回滚最近备份。手工介入仅在排查时需要。
+# 【自动部署】main push 时 deploy-baota.yml 自动完成：runner 构建 server-node 与 web →
+# 产物 deck-node-<sha>.tgz 与 deck-web-<sha>.tgz 上传 → deploy.sh 解包 → 发布 web 到
+# /www/wwwroot/deck-loop-web → 重启宝塔启动脚本 → 健康检查（§6 两条判定）；失败时输出
+# 宝塔日志尾部并以非零退出码结束。
 #
 # 【手工获取包】GitHub 仓库 → Actions → 最新 CI 运行 → Artifacts
 # 下载 deck-loop-backend-deploy（deck-node-<sha>.tgz），上传到 /www/wwwroot/deck-loop/ 解压
@@ -86,10 +87,10 @@ WEB_DIST_DIR=/www/wwwroot/deck-loop-web
 
 ## 4. 起服务（宝塔「Node 项目」二选一）
 
-- **宝塔方式**：网站 → Node 项目 → 添加：项目目录 /www/wwwroot/deck-loop、启动选项 `dist/main.js`（或 `npm run start:prod`）、Node 版本 24、端口 8080、开启外网映射=否（走 Nginx）、环境变量按上节填入
-- **PM2 方式**（宝塔 Node 管理器内置）：
+- **宝塔方式**：网站 → Node 项目 → 添加：项目目录 /www/wwwroot/deck-loop、启动脚本 `npm run start`（根 launcher：`node server-node/dist/main.js`）、Node 版本 24、端口 18080（与 `.env` 的 `PORT` 一致）、开启外网映射=否（走 §5 网关）、环境变量按上节填入
+- **PM2 方式**（宝塔 Node 管理器内置；在 /www/wwwroot/deck-loop 下执行）：
   ```bash
-  pm2 start dist/main.js --name deck-loop-core --max-memory-restart 300M
+  pm2 start server-node/dist/main.js --name deck-loop-core --max-memory-restart 300M
   pm2 save && pm2 startup
   ```
 
@@ -144,7 +145,7 @@ pnpm install          # pnpm 12
 pnpm typecheck && pnpm test && pnpm build   # 三绿后产物在 web/dist/
 ```
 
-- **同源部署（推荐）**：无需任何 env——API 基址缺省相对 `/api`，由 Nginx 反代。
+- **同源部署（推荐）**：无需任何 env——API 基址缺省相对 `/api`，请求经网关原样转给 Node（§5，ADR-020）。
 - **跨源部署**：构建前写 `web/.env.production`（gitignore）：
   `VITE_API_BASE_URL=https://api.<你的域名>/api`，再 `pnpm build`。
 - 渲染模板经 TS 路径别名 `@render` 共享 `mcp-server/src/render/render-template.ts`

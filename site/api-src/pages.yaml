@@ -1,0 +1,146 @@
+# API 参考分页与顺序（api-official-site-content.md §4.1.3）
+#
+# 本文件声明：
+# - 期望计数（工具 32 / 端点 56，各域计数）；
+# - MCP 的 15 个生成页里的分组页映射（分组标识、标题、输出文件、注册函数）；
+# - REST 的业务域（标识、标题、输出文件、控制器前缀、资源标题）。
+# 生成器按此处顺序输出页面与条目；分组为空、数量不符、工具/端点不属于任何分组时失败。
+
+version: 1
+
+expected:
+  mcpTools: 32
+  restEndpoints: 56
+  restDomains:
+    auth: 8
+    deck: 11
+    version: 7
+    deliver: 9
+    asset: 21
+
+mcp:
+  index:
+    output: api/mcp/index.md
+    title: MCP 工具总表
+    description: 全部 MCP 工具的名称、分组、中文用途与适用模式；工具名链接到所属分组页的条目。
+  pages:
+    - output: api/mcp/deck.md
+      title: MCP 工具 · 创作物
+      description: 创作物组的 MCP 工具，涵盖新建、查询、更新、大纲、定稿、归档与删除。
+      groups:
+        - id: deck
+          title: 创作物
+          registerFunctions: [registerDeckTools]
+    - output: api/mcp/version.md
+      title: MCP 工具 · 版本
+      description: 版本组的 MCP 工具，涵盖写入新版本、查看谱系、对比、回退与分叉。
+      groups:
+        - id: version
+          title: 版本
+          registerFunctions: [registerVersionTools]
+    - output: api/mcp/asset.md
+      title: MCP 工具 · 素材与品牌规范
+      description: 素材组与品牌规范与话术组的 MCP 工具，涵盖素材上传、品牌规范与话术模板管理。
+      groups:
+        - id: asset
+          title: 素材
+          registerFunctions: [registerAssetTools]
+        - id: brandkit
+          title: 品牌规范与话术
+          registerFunctions: [registerBrandKitTools]
+    - output: api/mcp/deliver.md
+      title: MCP 工具 · 导出与预览
+      description: 导出与预览组的 MCP 工具，涵盖三格式导出、导出记录与 HTML 放映预览。
+      groups:
+        - id: deliver
+          title: 导出与预览
+          registerFunctions: [registerExportTools]
+    - output: api/mcp/connection.md
+      title: MCP 工具 · 连接与管理站
+      description: 连接与管理站组的 MCP 工具，仅在市场包入口注册，负责远程连接、状态查询与管理站打开。
+      groups:
+        - id: connection
+          title: 连接与管理站
+          registerFunctions: [registerAccountTools]
+
+rest:
+  index:
+    output: api/rest/index.md
+    title: REST 端点总表
+    description: 全部 REST 端点的方法与路径、鉴权方式与中文用途；路径均含 /api 前缀。
+  domains:
+    - id: auth
+      title: 账号、同步与个人 API token
+      output: api/rest/auth.md
+      description: 账号注册登录、资料与会话、多端增量同步，以及个人 API token 的签发、吊销与列表。
+      controllerPrefixes: [auth/account, auth/sync, auth/token]
+      resources:
+        - prefix: auth/account
+          title: 账号
+        - prefix: auth/sync
+          title: 同步
+        - prefix: auth/token
+          title: 个人 API token
+    - id: deck
+      title: 创作物、字典与选择池
+      output: api/rest/deck.md
+      description: 创作物的列表、保存、详情、状态动作、大纲保存，以及字典与选择池查询。
+      controllerPrefixes: [deck/deck, deck/dict, deck/select]
+      resources:
+        - prefix: deck/deck
+          title: 创作物
+        - prefix: deck/dict
+          title: 字典
+        - prefix: deck/select
+          title: 选择池
+    - id: version
+      title: 版本、agent 直写与字典
+      output: api/rest/version.md
+      description: agent 直写版本、版本谱系、详情、对比、回退、分叉，以及版本域字典查询。
+      controllerPrefixes: [ver/version, ver/dict]
+      resources:
+        - prefix: ver/version
+          title: 版本
+        - prefix: ver/dict
+          title: 字典
+    - id: deliver
+      title: 导出、放映与字典
+      output: api/rest/deliver.md
+      description: 导出任务的发起、列表、取消、回传、失败上报、下载凭证与下载，以及放映数据与字典查询。
+      controllerPrefixes: [deliver/export, deliver/present, deliver/dict]
+      resources:
+        - prefix: deliver/export
+          title: 导出
+        - prefix: deliver/present
+          title: 放映
+        - prefix: deliver/dict
+          title: 字典
+    - id: asset
+      title: 素材、品牌规范、话术、选择池、字典与文件流
+      output: api/rest/asset.md
+      description: 素材、品牌规范与话术模板的管理与选择池，asset 域字典，以及素材文件流端点。
+      controllerPrefixes: [asset/asset, asset/brandkit, asset/prompt, asset/select, asset/dict, files]
+      resources:
+        - prefix: asset/asset
+          title: 素材
+        - prefix: asset/brandkit
+          title: 品牌规范
+        - prefix: asset/prompt
+          title: 话术
+        - prefix: asset/select
+          title: 选择池
+        - prefix: asset/dict
+          title: 字典
+        - prefix: files
+          title: 文件流
+
+pages:
+  overview:
+    output: api/index.md
+    title: API 参考
+  restErrors:
+    output: api/rest/errors.md
+    title: 错误码
+  contentContract:
+    output: api/content-contract.md
+    title: 内容契约

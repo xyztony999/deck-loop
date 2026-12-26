@@ -53,6 +53,7 @@ site/
 │   ├── dump-mcp-tools.mjs   # 运行时导出 tools/list（名称/描述/入参 JSON Schema）
 │   ├── gen-api-ref.mjs      # 合并机器数据与人工注释层，生成 api/**/*.md
 │   ├── check-facts.mjs      # 手写页面的事实词表校验
+│   ├── check-budget.mjs     # 首页首屏体积预算（NFR-8）
 │   ├── check-search.mjs     # 中文本地搜索验收（真实浏览器）
 │   └── sync-brand.mjs       # 构建前把 assets/brand 的指定文件复制到 public/brand
 ├── api-src/                 # 人工注释层（YAML）：用途、返回要点、可能错误、分组与期望计数

@@ -1,0 +1,167 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'assets/brand/**'
+      - 'mcp-server/src/tools/**'
+      - 'mcp-server/src/plugin-main.ts'
+      - 'server-node/src/**'
+      - 'marketplace.json'
+      - 'plugin/**'
+      - 'deploy/**'
+      - 'LICENSE'
+      - '.github/workflows/site.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'assets/brand/**'
+      - 'mcp-server/src/tools/**'
+      - 'mcp-server/src/plugin-main.ts'
+      - 'server-node/src/**'
+      - 'marketplace.json'
+      - 'plugin/**'
+      - 'deploy/**'
+      - 'LICENSE'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 站点校验与构建（生成物漂移 / 死链 / 事实词表 / 首屏预算）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # pnpm 版本由 site/package.json 的 packageManager 钉住，action-setup 直接读取
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            site/pnpm-lock.yaml
+            server-node/pnpm-lock.yaml
+            mcp-server/pnpm-lock.yaml
+      - name: 安装 site 依赖
+        working-directory: site
+        run: pnpm install --frozen-lockfile
+      # MCP 工具导出依赖 server-node → mcp-server 的构建产物，固定顺序先构建
+      - name: 构建 server-node
+        working-directory: server-node
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: 构建 mcp-server
+        working-directory: mcp-server
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: 运行站点阻断集合（check:api → build → check:facts → check:budget）
+        working-directory: site
+        run: pnpm check
+      - name: 上传站点构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: site/.vitepress/dist
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: 发布官网静态站（main）
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # 连续推送只保留最新一次发布：取消进行中的旧发布
+    concurrency:
+      group: site-deploy
+      cancel-in-progress: true
+    steps:
+      - name: 下载站点构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: site-dist
+      - name: 打包产物
+        run: tar -czf site-dist.tgz -C site-dist .
+      - name: 上传到服务器暂存目录
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          source: site-dist.tgz
+          target: /tmp/deckloop-site/
+          overwrite: true
+      - name: 解包、同步到站点根目录并执行发布后校验
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script_stop: true
+          command_timeout: 10m
+          script: |
+            set -euo pipefail
+            TMP_DIR="$(mktemp -d /tmp/deckloop-site-unpack.XXXXXX)"
+            trap 'rm -rf "${TMP_DIR}"' EXIT
+            tar -xzf /tmp/deckloop-site/site-dist.tgz -C "${TMP_DIR}"
+            test -f "${TMP_DIR}/index.html" || { echo "解包后缺少 index.html"; ls -la "${TMP_DIR}"; exit 1; }
+
+            SITE_ROOT=/www/wwwroot/deckloop.tonyxyz.cn
+            mkdir -p "${SITE_ROOT}"
+            # 只同步非点文件：保留面板生成的点文件（如 .user.ini）
+            rsync -a --delete --exclude='.*' "${TMP_DIR}/" "${SITE_ROOT}/"
+            chown -R www:www "${SITE_ROOT}"
+            echo "站点文件已同步到 ${SITE_ROOT}"
+
+            TMP_BODY="$(mktemp)"
+            fail_with_body() {
+              local label="$1" file="$2"
+              echo "发布后校验失败：${label}"
+              echo "响应正文前 20 行："
+              head -n 20 "${file}" || true
+              exit 1
+            }
+            fetch_and_assert() {
+              local label="$1" url="$2" checker="$3"
+              local code
+              code="$(curl -sS -L -m 20 -o "${TMP_BODY}" -w '%{http_code}' "${url}" || true)"
+              if [[ "${code}" != "200" ]]; then
+                echo "响应状态码：${code}"
+                fail_with_body "${label}（状态码 ${code}）" "${TMP_BODY}"
+              fi
+              if ! eval "${checker}"; then
+                fail_with_body "${label}" "${TMP_BODY}"
+              fi
+              echo "通过：${label}"
+            }
+
+            # 1) 首页：状态 200、正文以 <!doctype html 开头、包含站点标题
+            check_home() {
+              local head_lc
+              head_lc="$(head -c 15 "${TMP_BODY}" | tr '[:upper:]' '[:lower:]')"
+              [[ "${head_lc}" == "<!doctype html" ]] && grep -q 'deck-loop' "${TMP_BODY}"
+            }
+            fetch_and_assert "首页" "https://deckloop.tonyxyz.cn/" "check_home"
+
+            # 2) API 参考页：状态 200、正文包含 auth/token/issue
+            check_api_page() {
+              grep -q 'auth/token/issue' "${TMP_BODY}"
+            }
+            fetch_and_assert "REST 参考页" "https://deckloop.tonyxyz.cn/api/rest/auth.html" "check_api_page"
+
+            # 3) 站点地图：状态 200、正文包含 <urlset
+            check_sitemap() {
+              grep -q '<urlset' "${TMP_BODY}"
+            }
+            fetch_and_assert "站点地图" "https://deckloop.tonyxyz.cn/sitemap.xml" "check_sitemap"
+
+            rm -f "${TMP_BODY}"
+            echo "======== 官网发布校验完成 ========"

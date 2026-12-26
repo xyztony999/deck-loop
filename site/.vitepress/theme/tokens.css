@@ -1,0 +1,251 @@
+/*
+ * deck-loop 官网设计令牌（theme.md §2～§5、§9）。
+ * 色值、字号、行高、字重、间距、圆角、边框宽度、层级、断点相关的长度字面量只在本文件出现；
+ * 其它样式文件、组件与配置只引用变量。
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* 色板：三层色面 + 边界 + 文字 + 主色 + 语义色 + 代码 */
+  --dl-bg-page: #141414;
+  --dl-bg-surface: #1f1f1f;
+  --dl-bg-elevated: #262626;
+  --dl-border: #2e2e2e;
+  /* 实测对比度：原 #4a4a4a 对 #1f1f1f 仅 1.86:1，不满足可交互边界 3:1；调整为 #737373（3.48:1） */
+  --dl-border-strong: #737373;
+  --dl-text-primary: #e6e6e6;
+  --dl-text-secondary: #a8a8a8;
+  /* 实测对比度：原 #7a7a7a 对 #1f1f1f 为 3.84:1；调整为 #8a8a8a 以满足正文/占位文字 4.5:1 */
+  --dl-text-tertiary: #8a8a8a;
+  --dl-primary: #6b8ab5;
+  --dl-primary-hover: #7d9ac4;
+  --dl-primary-soft: rgba(107, 138, 181, 0.16);
+  --dl-on-primary: #141414;
+  --dl-success: #6fae8a;
+  --dl-warning: #c9a45c;
+  --dl-danger: #d1706b;
+  --dl-code-bg: #1a1a1a;
+  --dl-code-text: #d6d6d6;
+  --dl-backdrop: rgba(0, 0, 0, 0.62);
+
+  /* 字体栈（不加载网络字体） */
+  --dl-font-base: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC", sans-serif;
+  --dl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    "Microsoft YaHei", monospace;
+
+  /* 字号 */
+  --dl-font-size-h1: 36px;
+  --dl-font-size-h1-small: 28px;
+  --dl-font-size-h2: 26px;
+  --dl-font-size-h3: 20px;
+  --dl-font-size-body: 16px;
+  --dl-font-size-aux: 14px;
+  --dl-font-size-table: 14px;
+  --dl-font-size-code: 14px;
+  --dl-font-size-small: 12px;
+  --dl-font-size-hero: 48px;
+  --dl-font-size-hero-small: 32px;
+
+  /* 行高 */
+  --dl-line-height-h1: 1.3;
+  --dl-line-height-h2: 1.35;
+  --dl-line-height-h3: 1.4;
+  --dl-line-height-body: 1.75;
+  --dl-line-height-aux: 1.6;
+  --dl-line-height-hero: 1.15;
+  --dl-line-height-code: 1.6;
+
+  /* 字重 */
+  --dl-font-weight-regular: 400;
+  --dl-font-weight-medium: 500;
+  --dl-font-weight-semibold: 600;
+  --dl-font-weight-bold: 700;
+
+  /* 间距刻度 */
+  --dl-space-1: 4px;
+  --dl-space-2: 8px;
+  --dl-space-3: 12px;
+  --dl-space-4: 16px;
+  --dl-space-6: 24px;
+  --dl-space-8: 32px;
+  --dl-space-12: 48px;
+  --dl-space-16: 64px;
+
+  /* 圆角 */
+  --dl-radius-inline: 4px;
+  --dl-radius-input: 6px;
+  --dl-radius-block: 8px;
+  --dl-radius-search: 10px;
+
+  /* 布局与线宽 */
+  --dl-sidebar-width: 272px;
+  --dl-aside-width: 224px;
+  --dl-content-width: 688px;
+  --dl-layout-max-width: 1440px;
+  --dl-home-max-width: 1080px;
+  --dl-nav-height: 64px;
+  --dl-logo-height: 28px;
+  --dl-border-width: 1px;
+  --dl-accent-bar: 3px;
+  --dl-indicator-width: 2px;
+  --dl-focus-ring: 2px;
+  --dl-focus-offset: 2px;
+  --dl-button-height: 40px;
+  --dl-button-padding-x: 20px;
+  --dl-blur: 8px;
+  --dl-outline-width: 1px;
+  --dl-doc-padding-x: var(--dl-space-8);
+  --dl-doc-padding-y: var(--dl-space-8);
+  --dl-home-padding-x: var(--dl-space-6);
+  --dl-entry-min-width: 240px;
+  --dl-font-size-404: 64px;
+
+  /* 动效 */
+  --dl-duration: 150ms;
+  --dl-ease: ease;
+
+  /* 层级（数值只在令牌文件定义） */
+  --dl-z-footer: 5;
+  --dl-z-sidebar: 10;
+  --dl-z-nav: 20;
+  --dl-z-search-backdrop: 50;
+  --dl-z-search: 60;
+}
+
+/* 响应式字号（theme.md §3、§9）：断点变化只调整令牌值，其它样式不写媒体查询里的字号 */
+@media (max-width: 767px) {
+  :root {
+    --dl-font-size-h1: var(--dl-font-size-h1-small);
+    --dl-font-size-hero: var(--dl-font-size-hero-small);
+  }
+}
+
+@media (max-width: 479px) {
+  :root {
+    --dl-doc-padding-x: var(--dl-space-4);
+    --dl-doc-padding-y: var(--dl-space-6);
+    --dl-home-padding-x: var(--dl-space-4);
+  }
+}
+
+/* VitePress 默认主题变量映射（theme.md §6）：不改默认主题源码，统一接到 --dl-* */
+:root,
+.dark {
+  --vp-c-bg: var(--dl-bg-page);
+  --vp-c-bg-alt: var(--dl-bg-surface);
+  --vp-c-bg-soft: var(--dl-bg-surface);
+  --vp-c-bg-elv: var(--dl-bg-elevated);
+  --vp-c-bg-mute: var(--dl-bg-elevated);
+
+  --vp-c-text-1: var(--dl-text-primary);
+  --vp-c-text-2: var(--dl-text-secondary);
+  --vp-c-text-3: var(--dl-text-tertiary);
+
+  --vp-c-brand-1: var(--dl-primary);
+  --vp-c-brand-2: var(--dl-primary-hover);
+  --vp-c-brand-3: var(--dl-primary);
+  --vp-c-brand-soft: var(--dl-primary-soft);
+
+  --vp-c-divider: var(--dl-border);
+  --vp-c-border: var(--dl-border);
+  --vp-c-gutter: var(--dl-border);
+
+  --vp-button-brand-bg: var(--dl-primary);
+  --vp-button-brand-text: var(--dl-on-primary);
+  --vp-button-brand-border: var(--dl-primary);
+  --vp-button-brand-hover-bg: var(--dl-primary-hover);
+  --vp-button-brand-hover-text: var(--dl-on-primary);
+  --vp-button-brand-hover-border: var(--dl-primary-hover);
+  --vp-button-brand-active-bg: var(--dl-primary-hover);
+  --vp-button-brand-active-text: var(--dl-on-primary);
+  --vp-button-brand-active-border: var(--dl-primary-hover);
+
+  --vp-button-alt-bg: transparent;
+  --vp-button-alt-text: var(--dl-text-primary);
+  --vp-button-alt-border: var(--dl-border-strong);
+  --vp-button-alt-hover-bg: var(--dl-bg-elevated);
+  --vp-button-alt-hover-text: var(--dl-text-primary);
+  --vp-button-alt-hover-border: var(--dl-border-strong);
+  --vp-button-alt-active-bg: var(--dl-bg-elevated);
+  --vp-button-alt-active-text: var(--dl-text-primary);
+
+  --vp-code-block-bg: var(--dl-code-bg);
+  --vp-code-bg: var(--dl-code-bg);
+  --vp-code-color: var(--dl-code-text);
+  --vp-code-block-color: var(--dl-code-text);
+  --vp-code-line-height: var(--dl-line-height-code);
+  --vp-code-font-size: var(--dl-font-size-code);
+  --vp-code-line-number-color: var(--dl-text-tertiary);
+  --vp-code-copy-code-bg: transparent;
+  --vp-code-copy-code-border-color: transparent;
+  --vp-code-copy-code-hover-bg: transparent;
+  --vp-code-copy-code-hover-border-color: transparent;
+  --vp-code-copy-code-active-text: var(--dl-text-secondary);
+  --vp-code-lang-color: var(--dl-text-secondary);
+
+  --vp-font-family-base: var(--dl-font-base);
+  --vp-font-family-mono: var(--dl-font-mono);
+
+  --vp-sidebar-width: var(--dl-sidebar-width);
+  --vp-layout-max-width: var(--dl-layout-max-width);
+  --vp-nav-height: var(--dl-nav-height);
+
+  --vp-home-hero-name-color: var(--dl-text-primary);
+  --vp-home-hero-name-background: none;
+  --vp-home-hero-image-background-image: none;
+
+  --vp-nav-bg-color: var(--dl-bg-surface);
+  --vp-nav-screen-bg-color: var(--dl-bg-surface);
+  --vp-local-nav-bg-color: var(--dl-bg-surface);
+  --vp-sidebar-bg-color: var(--dl-bg-page);
+
+  --vp-input-bg-color: var(--dl-bg-page);
+  --vp-input-border-color: var(--dl-border-strong);
+
+  --vp-c-default-1: var(--dl-text-primary);
+  --vp-c-default-2: var(--dl-text-secondary);
+  --vp-c-default-3: var(--dl-text-tertiary);
+  --vp-c-default-soft: var(--dl-bg-elevated);
+  --vp-c-tip-1: var(--dl-primary);
+  --vp-c-tip-2: var(--dl-primary-hover);
+  --vp-c-tip-3: var(--dl-primary);
+  --vp-c-tip-soft: transparent;
+  --vp-c-warning-1: var(--dl-warning);
+  --vp-c-warning-2: var(--dl-warning);
+  --vp-c-warning-3: var(--dl-warning);
+  --vp-c-warning-soft: transparent;
+  --vp-c-danger-1: var(--dl-danger);
+  --vp-c-danger-2: var(--dl-danger);
+  --vp-c-danger-3: var(--dl-danger);
+  --vp-c-danger-soft: transparent;
+
+  --vp-custom-block-tip-border: var(--dl-primary);
+  --vp-custom-block-tip-text: var(--dl-text-primary);
+  --vp-custom-block-tip-bg: transparent;
+  --vp-custom-block-tip-code-bg: var(--dl-code-bg);
+  --vp-custom-block-warning-border: var(--dl-warning);
+  --vp-custom-block-warning-text: var(--dl-text-primary);
+  --vp-custom-block-warning-bg: transparent;
+  --vp-custom-block-warning-code-bg: var(--dl-code-bg);
+  --vp-custom-block-danger-border: var(--dl-danger);
+  --vp-custom-block-danger-text: var(--dl-text-primary);
+  --vp-custom-block-danger-bg: transparent;
+  --vp-custom-block-danger-code-bg: var(--dl-code-bg);
+
+  --vp-local-search-bg: var(--dl-bg-elevated);
+  --vp-local-search-result-bg: var(--dl-bg-elevated);
+  --vp-local-search-result-border: var(--dl-border);
+  --vp-local-search-result-selected-bg: var(--dl-bg-elevated);
+  --vp-local-search-result-selected-border: var(--dl-primary);
+  --vp-local-search-highlight-bg: var(--dl-primary);
+  --vp-local-search-highlight-text: var(--dl-on-primary);
+  --vp-backdrop-bg-color: var(--dl-backdrop);
+
+  --vp-z-index-footer: var(--dl-z-footer);
+  --vp-z-index-sidebar: var(--dl-z-sidebar);
+  --vp-z-index-nav: var(--dl-z-nav);
+  --vp-z-index-local-nav: var(--dl-z-nav);
+  --vp-z-index-backdrop: var(--dl-z-search-backdrop);
+}

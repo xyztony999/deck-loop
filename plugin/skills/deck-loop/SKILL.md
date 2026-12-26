@@ -34,7 +34,7 @@ license: AGPL-3.0-only
 7. **`export_deck`**（deckId, exportFormat: PDF|IMAGES|PPTX）→ 返回本地产物路径。PPTX 为 beta（可编辑文本层，字号 fit:shrink）。
 8. 解锁迭代用 `deck_unfinalize`；历史回退 `version_rollback`（移指针，历史不动）；分叉 `version_fork`（新命名分支）；对比 `version_compare`。
 
-素材：`asset_add`（filePath 本地图片，jpg/png/svg/webp ≤10MB）→ `assetId` → content 的 IMAGE 块引用。引用计数自动维护。
+素材：`asset_add`（filePath 本地图片，jpg/jpeg/png/svg/webp ≤10MB）→ `assetId` → content 的 IMAGE 块引用。引用计数自动维护。
 
 ## content 契约（api-version §4.1）
 

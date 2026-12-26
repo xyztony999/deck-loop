@@ -2,7 +2,7 @@
   <!--
     Deck-Loop tile icon (dark rounded square + bare mark, 72% optical scale).
     Use for: ZCode/Claude marketplace icon, favicon, PWA icon, app avatar.
-    Surface #1f1f1f = --dl-bg-container; mark #6b8ab5 = --dl-primary. Flat, no gradients.
+    Surface #1f1f1f (token dl-bg-container); mark #6b8ab5 (token dl-primary). Flat, no gradients.
   -->
   <rect width="512" height="512" rx="112" fill="#1f1f1f"/>
   <g transform="translate(72 72) scale(0.72)">

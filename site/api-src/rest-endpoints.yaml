@@ -1,0 +1,357 @@
+# REST 端点注释层（api-official-site-content.md §4.1.3）
+# 键为「方法 路径」（路径不含 /api 前缀）；summary 必填（中文一句话，不超过 40 字）；
+# errors 为业务错误码列表（须在注册表内）；notes 可选；requiredOverride 仅限 platform.dto.ts 的例外入参类。
+
+POST /auth/account/register:
+  summary: 注册账号，邮箱唯一，密码 8 到 64 位，昵称必填。
+  errors:
+    - BIZ_AUTH_EMAIL_EXISTS
+    - BIZ_AUTH_CREDENTIALS
+  notes: 入参格式与长度在服务层校验，失败以 BIZ_AUTH_CREDENTIALS 返回具体原因；返回体不含会话 token。
+  requiredOverride:
+    email: true
+    password: true
+    nickname: true
+
+POST /auth/account/login:
+  summary: 邮箱密码登录，返回 30 天滑动会话 token 与同步游标。
+  errors:
+    - BIZ_AUTH_CREDENTIALS
+  notes: 同一邮箱连续失败 5 次锁定 10 分钟；错误密码与锁定均返回 BIZ_AUTH_CREDENTIALS，锁定提示含剩余分钟数。
+  requiredOverride:
+    email: true
+    password: true
+
+POST /auth/account/logout:
+  summary: 退出登录并撤销会话，未带 token 时撤销当前会话头。
+  errors: []
+  notes: 幂等；会话撤销表在进程内存，重启后清空（单实例运行假设）。
+  requiredOverride:
+    token: false
+
+POST /auth/account/profile:
+  summary: 读取账户资料，传入昵称时更新昵称并滑动续期会话。
+  errors:
+    - BIZ_AUTH_CREDENTIALS
+  notes: nickname 为空表示只读；昵称不超过 64 字，超长返回 BIZ_AUTH_CREDENTIALS；refreshedToken 非空时客户端应静默替换会话 token。
+  requiredOverride:
+    nickname: false
+
+POST /auth/sync/pull:
+  summary: 按游标增量拉取变更，单页最多 200 条。
+  errors: []
+  notes: lastCursor 为数值水位；lastPosition 为复合游标 AGGREGATE:id；本接口供本地离线模式同步消费。
+  requiredOverride:
+    lastCursor: false
+    lastPosition: false
+
+POST /auth/token/issue:
+  summary: 签发个人 API token，明文只在本次响应显示一次。
+  errors: []
+  notes: 仅会话可调用；有效期 1 到 365 天，默认 90 天，permanent=true 时永久有效；明文以 dlpat_ 开头。
+
+POST /auth/token/revoke:
+  summary: 吊销个人 API token，立即生效且不可恢复。
+  errors: []
+  notes: 幂等；仅会话可调用；校验每次查库，吊销后无需等待缓存失效。
+
+POST /auth/token/list:
+  summary: 分页列出个人 API token，只回显前缀不回显明文。
+  errors: []
+  notes: 仅会话可调用；status 为派生值 ACTIVE、EXPIRED 或 REVOKED；未吊销的行在 operList 中提供吊销操作。
+  requiredOverride:
+    pageNum: false
+    pageSize: false
+
+POST /deck/deck/list:
+  summary: 分页查询创作物，支持名称、类型、状态、归档范围与创建时间筛选。
+  errors: []
+  notes: archivedScope=1 时只查已归档；创建时间参数接收 yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss。
+
+POST /deck/deck/save:
+  summary: 新建或编辑创作物，deckId 为空表示新建。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 仅支持 DECK 类型；编辑仅草稿或迭代中可用；默认品牌规范须存在且未删除；名称不超过 100 字，主题不超过 200 字。
+
+POST /deck/deck/detail:
+  summary: 查询创作物详情，可按开关加载统计与最近任务。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+  notes: withStats 与 withLatestTask 默认 false；brandKitName 与 hasRunningTask 始终返回。
+
+POST /deck/deck/archive:
+  summary: 归档创作物，记录归档前状态。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_DECK_TASK_RUNNING
+  notes: 仅非归档状态可归档；存在进行中任务时拒绝。
+
+POST /deck/deck/restore:
+  summary: 恢复已归档创作物到归档前状态。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 归档前状态缺失或非法时兜底回到草稿。
+
+POST /deck/deck/delete:
+  summary: 软删除已归档创作物。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 仅已归档状态可删除；写入删除标记，记录保留。
+
+POST /deck/deck/finalize:
+  summary: 定稿创作物，锚定当前版本为定稿版本。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_DECK_TASK_RUNNING
+  notes: 仅迭代中状态可定稿；confirm 必须为 true；当前须有版本且无进行中任务。
+
+POST /deck/deck/unfinalize:
+  summary: 解锁定稿，回到迭代中状态。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 仅已定稿状态可解锁；confirm 必须为 true；定稿版本记录保留。
+
+POST /deck/deck/outline-save:
+  summary: 保存草稿状态的大纲，首版生成后只读。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_OUTLINE_INVALID
+  notes: 仅草稿状态可写；节点 1 到 50、标题不超过 50 字；points 每条不超过 200 字；note 不超过 500 字；pageHint 为整数。
+
+POST /deck/dict/batch:
+  summary: 批量查询创作物域枚举字典。
+  errors: []
+  notes: keys 取 deckType、deckStatus；返回值为键到选项数组的映射。
+
+POST /deck/select/deck-list:
+  summary: 查询创作物选择池，返回 value 与 label 选项。
+  errors: []
+  notes: 默认返回全部非归档创作物；可按名称与状态筛选。
+
+POST /ver/version/agent-create:
+  summary: agent 直写版本，是内容的唯一写入口，仅个人 API token。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_VERSION_TARGET_INVARIANCE
+    - BIZ_VERSION_BRANCH_EXISTS
+    - BIZ_VERSION_NOT_FOUND
+  notes: |
+    仅接受 X-Api-Token 请求头，网站会话不可调用。
+    sourceType 自动判定：带 scope 为 TARGETED_ADJUST，有基线为 FULL_ADJUST，否则为 FULL_GENERATE。
+    定向调整要求页数不增不减、非目标页与块逐字节不变、pageId 与 blockId 全部保留，越界返回 BIZ_VERSION_TARGET_INVARIANCE 且不产版本。
+    载荷红线：pages 1 到 200、instruction 不超过 2000 字、content 不超过 2MB（可用 AGENT_CONTENT_MAX_MB 调整）。
+
+POST /ver/version/tree:
+  summary: 查询版本谱系树与分支列表。
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+  notes: branchScope 默认 ACTIVE；branches 始终全量返回，活动分支置顶。
+
+POST /ver/version/detail:
+  summary: 查询版本详情，返回完整 content 与指令快照。
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+  notes: 按 deck 到 version 级联校验属主；content 为完整页面树。
+
+POST /ver/version/compare:
+  summary: 对比两个版本，返回逐页逐块差异。
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+    - BIZ_VERSION_SAME_COMPARE
+  notes: 同版本比较返回 BIZ_VERSION_SAME_COMPARE；内容哈希相同时所有页为 NONE；结果实时计算不落库。
+
+POST /ver/version/rollback:
+  summary: 回退版本指针到指定历史版本。
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 只移动当前版本指针，不改写历史版本；confirm 必须为 true（否则返回 BIZ_VERSION_NOT_FOUND）；创作物须处于迭代中；不切换活动分支。
+
+POST /ver/version/fork:
+  summary: 从指定版本分叉出新的命名分支。
+  errors:
+    - BIZ_VERSION_NOT_FOUND
+    - BIZ_VERSION_BRANCH_EXISTS
+    - BIZ_DECK_STATUS_FORBIDDEN
+  notes: 分支名在同一个创作物内唯一且不超过 50 字；复制源版本快照为新分支首版，并把活动分支切换到新分支。
+
+POST /ver/dict/batch:
+  summary: 批量查询版本域枚举字典。
+  errors: []
+  notes: keys 取 versionSourceType。
+
+POST /deliver/export/submit:
+  summary: 发起导出，创建排队中的导出任务并返回 exportId。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_EXPORT_NOT_FINALIZED
+  notes: 创作物须已定稿，导出锚定定稿版本；PPTX 未传 confirm=true 时返回 needConfirm=true 且不创建任务；本接口只创建任务，渲染由调用方完成并回传。
+
+POST /deliver/export/list:
+  summary: 分页查询导出记录，可按创作物、格式、状态与时间筛选。
+  errors: []
+  notes: 行内 operList 按状态给出下载、取消或重试操作；RENDERING 仅作历史兼容。
+
+POST /deliver/export/cancel:
+  summary: 取消排队中的导出任务，终态时幂等返回。
+  errors:
+    - BIZ_EXPORT_NOT_DOWNLOADABLE
+  notes: 排队中或历史渲染中的任务可取消为 CANCELLED；已终态重复取消不报错。
+
+POST /deliver/export/upload:
+  summary: 回传导出产物，推进任务为已成功。
+  errors:
+    - BIZ_EXPORT_NOT_DOWNLOADABLE
+    - BIZ_EXPORT_UPLOAD_INVALID
+  notes: multipart 同时提交 file 与 exportId；仅排队中任务可回传；校验 PDF 或 ZIP 魔数与大小上限（默认 50MB，可用 EXPORT_ARTIFACT_MAX_MB 调整）。
+
+POST /deliver/export/fail:
+  summary: 上报导出渲染失败，把任务推进为已失败。
+  errors:
+    - BIZ_EXPORT_NOT_DOWNLOADABLE
+  notes: errorMsg 超过 512 字会截断；终态任务重复上报幂等返回。
+
+POST /deliver/export/download-ticket:
+  summary: 为已成功的导出记录换取限时下载地址。
+  errors:
+    - BIZ_EXPORT_NOT_DOWNLOADABLE
+  notes: 须为任务属主且状态为 SUCCEEDED；下载凭证有效期 30 分钟（1800 秒）。
+
+GET /deliver/export/download:
+  summary: 凭下载票据下载导出文件流，附件名由服务端生成。
+  errors:
+    - BIZ_EXPORT_NOT_DOWNLOADABLE
+  notes: 公开端点，由 exportId 与 token 签名自证；凭证过期、无效或产物缺失返回 BIZ_EXPORT_NOT_DOWNLOADABLE。
+
+POST /deliver/present/data:
+  summary: 获取定稿版本的放映数据，图片块注入素材限时地址。
+  errors:
+    - BIZ_DECK_NOT_FOUND
+    - BIZ_DECK_STATUS_FORBIDDEN
+    - BIZ_EXPORT_NOT_FINALIZED
+  notes: 仅已定稿创作物可用，锚定定稿版本；返回 pages[] 与 blocks[] 渲染就绪结构。
+
+POST /deliver/dict/batch:
+  summary: 批量查询导出交付域枚举字典。
+  errors: []
+  notes: keys 取 exportFormat、exportStatus。
+
+POST /asset/asset/list:
+  summary: 分页查询素材，可按名称、分类、类型与状态筛选。
+  errors: []
+  notes: keyword 为名称模糊匹配；category 为精确匹配。
+
+POST /asset/asset/upload:
+  summary: 上传图片素材，按内容哈希查重与复活。
+  errors:
+    - BIZ_ASSET_TYPE_INVALID
+  notes: multipart 提交 file 与素材表单字段；支持 jpg、jpeg、png、svg、webp，单个不超过 10MB；同内容返回 duplicated=true 并复用已有素材。
+
+POST /asset/asset/save:
+  summary: 编辑素材名称与分类。
+  errors: []
+  notes: 素材名称不超过 128 字，分类不超过 64 字。
+
+POST /asset/asset/disable:
+  summary: 停用素材，引用方仍可读取历史快照。
+  errors: []
+  notes: 被版本引用的素材只能停用，不能删除。
+
+POST /asset/asset/enable:
+  summary: 重新启用已停用的素材。
+  errors: []
+  notes: 已处于停用状态的素材启用后，可再次被引用。
+
+POST /asset/asset/delete:
+  summary: 删除未被引用的素材。
+  errors:
+    - BIZ_ASSET_IN_USE
+  notes: 仅引用计数为 0 的素材可删除；被版本或品牌规范引用时返回 BIZ_ASSET_IN_USE，只能停用。
+
+POST /asset/asset/file-url:
+  summary: 批量签发素材文件限时地址，单次最多 50 个。
+  errors: []
+  notes: 返回 assetId、fileUrl 与 expiresIn；素材不存在或已删除时 fileUrl 为 null。
+
+POST /asset/brandkit/list:
+  summary: 分页查询品牌规范，支持名称模糊搜索。
+  errors: []
+  notes: 默认规范置顶展示；isDefault 为 1 表示默认。
+
+POST /asset/brandkit/save:
+  summary: 新建或编辑品牌规范，设置色彩、字体与 Logo。
+  errors:
+    - BIZ_BRANDKIT_LOGO_INVALID
+  notes: brandKitId 为空表示新建；logoAssetId 须指向启用状态素材；colors.primary 必填，assistants 最多 16 个；规范名称不超过 50 字。
+
+POST /asset/brandkit/delete:
+  summary: 删除品牌规范，默认规范或被创作物引用时拒绝。
+  errors:
+    - BIZ_BRANDKIT_IS_DEFAULT
+    - BIZ_ASSET_IN_USE
+  notes: 默认规范返回 BIZ_BRANDKIT_IS_DEFAULT；被创作物引用返回 BIZ_ASSET_IN_USE。
+
+POST /asset/brandkit/set-default:
+  summary: 设为默认品牌规范，单事务切换。
+  errors: []
+  notes: 已是默认规范时幂等返回。
+
+POST /asset/brandkit/provider-get:
+  summary: 读取品牌规范详情，未命中时 data 为 null。
+  errors: []
+  notes: 返回 logo 限时地址 logoUrl；logo 已停用或删除时不签发。
+
+POST /asset/prompt/list:
+  summary: 分页查询话术模板，可按标题内容与场景筛选。
+  errors: []
+  notes: 支持关键词、分类与 templateScene 筛选。
+
+POST /asset/prompt/save:
+  summary: 新建或编辑话术模板，校验占位符语法。
+  errors:
+    - BIZ_PROMPT_PLACEHOLDER_SYNTAX
+  notes: 标题不超过 50 字，正文不超过 2000 字；占位符为 {名称} 形式，最多 10 处，不允许空名、嵌套或多余花括号；templateScene 取 WHOLE 或 TARGETED。
+
+POST /asset/prompt/delete:
+  summary: 删除指定话术模板。
+  errors: []
+  notes: 删除后不可恢复。
+
+POST /asset/prompt/touch:
+  summary: 话术模板使用计数加一。
+  errors: []
+  notes: 在话术被引用后调用，用于列表按使用次数排序。
+
+POST /asset/select/asset-list:
+  summary: 查询启用状态的素材选择池，返回选项数组。
+  errors: []
+  notes: 仅返回 ACTIVE 素材；可按类型与关键词筛选；单页上限 200 条。
+
+POST /asset/select/brandkit-list:
+  summary: 查询品牌规范选择池，返回选项数组。
+  errors: []
+  notes: 默认规范置顶；可按关键词筛选。
+
+POST /asset/select/prompt-list:
+  summary: 查询话术模板选择池，返回选项数组。
+  errors: []
+  notes: 可按场景与关键词筛选；按使用次数降序。
+
+POST /asset/dict/batch:
+  summary: 批量查询素材域枚举字典。
+  errors: []
+  notes: keys 取 assetType、assetStatus、templateScene。
+
+GET /files/:userId/:name:
+  summary: 按限时签名地址读取素材文件流。
+  errors: []
+  notes: 公开端点，由 expires 与 sign 签名自证；签名无效、过期或文件不存在时由全局过滤器返回 500 错误信封；SVG 响应附带 CSP default-src 'none'。

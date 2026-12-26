@@ -1,0 +1,32 @@
+{
+  "name": "deck-loop-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "deck-loop 官网与文档站（VitePress 1.x 纯静态站，deckloop.tonyxyz.cn）",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "sync-brand": "node scripts/sync-brand.mjs",
+    "dev": "pnpm sync-brand && vitepress dev",
+    "build": "pnpm sync-brand && vitepress build",
+    "preview": "vitepress preview",
+    "gen:api": "node scripts/dump-mcp-tools.mjs && node scripts/gen-api-ref.mjs",
+    "check:api": "node scripts/dump-mcp-tools.mjs && node scripts/gen-api-ref.mjs --check",
+    "check:facts": "node scripts/check-facts.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
+    "check:search": "node scripts/check-search.mjs",
+    "check": "pnpm check:api && pnpm build && pnpm check:facts && pnpm check:budget"
+  },
+  "dependencies": {
+    "vitepress": "1.6.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0",
+    "typescript": "~5.7.2",
+    "yaml": "^2.6.1"
+  }
+}

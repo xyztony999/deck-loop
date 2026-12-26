@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://deckloop.tonyxyz.cn/sitemap.xml

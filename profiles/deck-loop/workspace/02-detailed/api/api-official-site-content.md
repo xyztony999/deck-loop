@@ -216,7 +216,8 @@ platform.dto.ts` 的账号入参统一标了 `@IsOptional()`，只是为了通�
 #### 4.1.4 生成文件与结构
 
 生成器 `site/scripts/gen-api-ref.mjs` 合并机器数据与注释层，输出 15 个 Markdown 页面到
-`site/api/`。生成文件全部入仓，文件首行带「由脚本生成，禁止手改」的注释。
+`site/api/`。生成文件全部入仓：frontmatter（`generated: true` 等）位于文件最前（VitePress
+要求 frontmatter 必须是文件第一段），其后紧跟一行「由脚本生成，禁止手改」的注释。
 
 | 文件 | 内容 |
 |------|------|
@@ -371,6 +372,9 @@ platform.dto.ts` 的账号入参统一标了 `@IsOptional()`，只是为了通�
 | 错误码必须存在于注册表 | §4.3.3 |
 | 正文中不得出现写死的插件版本号 | 版本只能来自构建期读取的 `marketplace.json` |
 | 禁用词与 emoji 扫描 | `02-detailed/interaction/site/copywriting.md` 的词表 |
+
+> 环境变量白名单的显式例外：`ZCODE_HTTP_PROXY` 由 ZCode 客户端读取（`plugin/README.md` 文档化），
+> 不在本仓库代码的 `process.env` 读取范围内；`check-facts` 把它作为外部客户端变量加入白名单。
 
 #### 4.2.3 产物目录
 

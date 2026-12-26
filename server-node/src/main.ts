@@ -2,31 +2,19 @@ import 'reflect-metadata';
 // 副作用导入必须在 AppModule 之前：app.module 顶层即读 process.env
 // （TypeOrmModule.forRoot），import 求值先于本文件任何语句（见 load-env.ts 头注）
 import './load-env';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
-import { agentContentMaxBytes } from './version/version.agent-service';
+import { API_PREFIX, configureApp } from './common/configure-app';
 
-/** 默认端口 8080（与宝塔 Nginx 反代配置对齐，env PORT 可覆盖） */
+/** 默认端口 8080（本地开发；宝塔部署 .env PORT=18080） */
 const DEFAULT_PORT = 8080;
 
 export async function bootstrap(): Promise<void> {
-  // bodyParser 自管：agent-create content ≤2MB（env AGENT_CONTENT_MAX_MB）红线
-  // 配套——express 缺省 100kb 会先于业务守卫 413，故限额=content 上限+1MB 余量
-  //（instruction/信封开销），越界由 VersionAgentService 回 BIZ 错误（api-web-agent §3.2）
+  // bodyParser:false——body 限额在 configureApp 内按 agent 载荷红线设定
   const app = await NestFactory.create(AppModule, { bodyParser: false });
-  const bodyLimit = `${Math.ceil(agentContentMaxBytes() / 1024 / 1024) + 1}mb`;
-  app.use(json({ limit: bodyLimit }));
-  app.use(urlencoded({ extended: true, limit: bodyLimit }));
-
-  // 全局校验管道：白名单剥离未知字段 + 类型变换（NR-10）
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-
-  // 跨域放行：/api 类请求经 Web 代理同源无 CORS，但素材限时 URL（/files）
-  // 与导出下载 URL 是签发给客户端直连的绝对地址（Tauri WebView / dev 5173），
-  // 文件流响应必须带 CORS 头才能被 fetch/<img> 消费；鉴权靠 token/HMAC，与源无关
-  app.enableCors();
+  // 装配（前缀/管道/CORS/自托管 web）与集成测试共用同一函数（ADR-020）
+  const { webDist } = await configureApp(app);
 
   // 优雅停机（SIGTERM/SIGINT 时关闭 PG 连接池等资源）
   app.enableShutdownHooks();
@@ -38,6 +26,10 @@ export async function bootstrap(): Promise<void> {
   const host = process.env.HOST && process.env.HOST !== '' ? process.env.HOST : '0.0.0.0';
 
   await app.listen(port, host);
+  const web = webDist
+    ? `Web 管理站自托管（${webDist}）`
+    : 'Web 管理站未自托管（WEB_DIST_DIR 未设置——网关需自行托管 web 静态站，或只反代 /api/）';
+  Logger.log(`deck-loop-core 监听 ${host}:${port}；API 前缀 /${API_PREFIX}；${web}`, 'Bootstrap');
 }
 
 void bootstrap();

@@ -29,7 +29,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: server-node/pnpm-lock.yaml
+          cache-dependency-path: |
+            server-node/pnpm-lock.yaml
+            web/pnpm-lock.yaml
       # runner 构建 + 裁剪纯生产依赖 + 打包
       - run: pnpm install --frozen-lockfile
         working-directory: server-node
@@ -37,11 +39,17 @@ jobs:
         working-directory: server-node
       - run: pnpm install --prod --frozen-lockfile
         working-directory: server-node
+      # web 管理站（ADR-020）：由 Node 进程自托管（WEB_DIST_DIR），产物随本次部署发布
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      - run: pnpm build
+        working-directory: web
       - name: 组装部署包（工作区内相对路径，scp-action 的 glob 以仓库为根）
         run: |
           mkdir -p bundle-out
           tar -czf "bundle-out/deck-node-${GITHUB_SHA::7}.tgz" \
             -C server-node dist node_modules package.json
+          tar -czf "bundle-out/deck-web-${GITHUB_SHA::7}.tgz" -C web/dist .
       - name: 上传部署包
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -49,7 +57,7 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-          source: bundle-out/deck-node-*.tgz
+          source: bundle-out/deck-*.tgz
           target: /tmp/deck-loop-deploy
           strip_components: 1
       - name: 部署（拉码 + 解包 + 宝塔脚本重启 + 健康检查）

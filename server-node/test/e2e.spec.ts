@@ -9,7 +9,7 @@
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import request from 'supertest';
+import { apiRequest as request } from './helpers/testing-app';
 import {
   TestContext,
   TEST_PASSWORD,

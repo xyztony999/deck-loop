@@ -3,9 +3,13 @@
 # 前置：/tmp/deck-loop-deploy/deck-node-bundle.tgz 已就位（deploy-baota.yml 构建+scp）。
 # 教训（2026-10-20）：1.6GB 服务器扛不住 pnpm 全量 install+tsc 的内存峰值（OOM 僵死），
 # 服务器端构建永久移除；管理权归宝塔（vhost/scripts/deck_loop.sh 启动脚本）。
+# ADR-020（2026-12-26）：web 管理站改为 Node 自托管（WEB_DIST_DIR），构建产物
+# deck-web-*.tgz 随同一次部署发布到 /www/wwwroot/deck-loop-web；健康判定同步改为
+# /api 前缀 + 首页 HTML 两条。
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/www/wwwroot/deck-loop}"
+APP_WEB_DIR="${APP_WEB_DIR:-/www/wwwroot/deck-loop-web}"
 APP_USER=www
 HEALTH_PORT="${HEALTH_PORT:-18080}"
 BUNDLE_DIR=/tmp/deck-loop-deploy
@@ -23,6 +27,8 @@ flock -w 30 9 || die "部署锁等待超时（另一部署进行中或锁被长�
 # 取最新一个包（历史失败会残留多个；通配符直传 tar 会把旧包当成员名崩掉）
 BUNDLE="$(ls -t "${BUNDLE_DIR}"/deck-node-*.tgz 2>/dev/null | head -1)"
 [[ -n "$BUNDLE" ]] || die "缺少部署包（${BUNDLE_DIR}/deck-node-*.tgz）"
+# web 管理站产物包（ADR-020；可选——没有则跳过，保留服务器上的旧产物）
+WEB_BUNDLE="$(ls -t "${BUNDLE_DIR}"/deck-web-*.tgz 2>/dev/null | head -1 || true)"
 
 find_bt_script() {
     local name f
@@ -44,6 +50,27 @@ rm -f "${BUNDLE_DIR}"/deck-node-*.tgz
 chown -R "${APP_USER}:${APP_USER}" "${APP_DIR}/server-node/dist" "${APP_DIR}/server-node/node_modules"
 log "产物解包完成: $(ls "${APP_DIR}/server-node/dist" | head -1) 等"
 
+# web 管理站产物（ADR-020：Node 自托管静态站）。先解到同级 .new 目录校验，再同步替换：
+# rsync --delete 清掉旧的内容哈希文件；--exclude='.*' 保护面板生成的点文件（如 .user.ini）。
+if [[ -n "$WEB_BUNDLE" ]]; then
+    rm -rf "${APP_WEB_DIR}.new"
+    mkdir -p "${APP_WEB_DIR}.new"
+    tar --no-same-owner -xzf "$WEB_BUNDLE" -C "${APP_WEB_DIR}.new"
+    [[ -f "${APP_WEB_DIR}.new/index.html" ]] || die "web 部署包缺少 index.html（${WEB_BUNDLE}）"
+    mkdir -p "${APP_WEB_DIR}"
+    if command -v rsync >/dev/null 2>&1; then
+        rsync -a --delete --exclude='.*' "${APP_WEB_DIR}.new/" "${APP_WEB_DIR}/"
+    else
+        find "${APP_WEB_DIR}" -mindepth 1 -maxdepth 1 -not -name '.*' -exec rm -rf {} +
+        cp -a "${APP_WEB_DIR}.new/." "${APP_WEB_DIR}/"
+    fi
+    rm -rf "${APP_WEB_DIR}.new" "$WEB_BUNDLE"
+    chown -R "${APP_USER}:${APP_USER}" "${APP_WEB_DIR}"
+    log "web 产物已发布到 ${APP_WEB_DIR}（$(ls "${APP_WEB_DIR}" | wc -l) 项）"
+else
+    log "未发现 web 部署包（deck-web-*.tgz），跳过 web 发布"
+fi
+
 # 重启：杀旧 → 以 www 执行宝塔启动脚本（面板同路径）
 SCRIPT="$(find_bt_script)" || die "未找到宝塔 Node 项目启动脚本（${BT_SCRIPTS_DIR}/*.sh）"
 PIDFILE="${BT_PIDS_DIR}/$(basename "$SCRIPT" .sh).pid"
@@ -53,12 +80,20 @@ log "重启: ${SCRIPT}"
 # 教训：只断言 HTTP 200 是假绿——异常过滤器对 404/500 也回 200；
 # 2026-10-20 血泪：curl | grep -q 直管道在 pipefail 下恒假阴性——grep 首匹配
 # 即退出触发 curl SIGPIPE(141)，匹配成功也判失败，健康应用被误判数轮部署）
+# ADR-020：接口一律在 /api 前缀下；自托管 Web 管理站（.env 设了 WEB_DIST_DIR）再验
+# 首页必须是 HTML——只看接口会漏掉「网关把 / 转给 Node 但 web 产物没就位」的假绿。
 health_probe() {
     local body
-    body="$(curl -s -m 3 -X POST "http://127.0.0.1:${HEALTH_PORT}/auth/account/login" \
+    body="$(curl -s -m 3 -X POST "http://127.0.0.1:${HEALTH_PORT}/api/auth/account/login" \
         -H 'Content-Type: application/json' \
         -d '{"email":"health@check","password":"x"}' 2>/dev/null || true)"
-    [[ "$body" == *BIZ_AUTH_CREDENTIALS* ]]
+    [[ "$body" == *BIZ_AUTH_CREDENTIALS* ]] || return 1
+    if grep -qE '^WEB_DIST_DIR=' "${APP_DIR}/.env" 2>/dev/null; then
+        local home
+        home="$(curl -s -m 3 "http://127.0.0.1:${HEALTH_PORT}/" 2>/dev/null || true)"
+        [[ "$home" == *"<!doctype html"* || "$home" == *"<!DOCTYPE html"* ]] || return 1
+    fi
+    return 0
 }
 
 restart_app() {

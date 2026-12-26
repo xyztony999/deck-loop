@@ -7,7 +7,7 @@
  * 无效 TOKEN_INVALID）、token 管理端点仅会话（SessionOnlyGuard）、
  * last_used_at 节流（≤1 次/分钟）。
  */
-import request from 'supertest';
+import { apiRequest as request } from './helpers/testing-app';
 import {
   TestContext,
   createDeck,

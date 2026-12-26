@@ -1,7 +1,8 @@
 /**
- * 素材文件限时 URL 端点 —— GET /files/{userId}/{hash}.{ext}?expires=&sign=。
+ * 素材文件限时 URL 端点 —— GET /api/files/{userId}/{hash}.{ext}?expires=&sign=。
+ * （ADR-020：全局前缀 api 常开，网关不剥前缀）
  *
- * - v1 静态资源路径对齐（ASSET_URL_PUBLIC_BASE_URL 默认 .../files）；
+ * - v1 静态资源路径对齐（ASSET_URL_PUBLIC_BASE_URL 默认 .../api/files）；
  *   消费方：调整台/对比抽屉 <img>、导出渲染 fetchImageAsDataUri。
  * - 无会话依赖：HMAC 凭证即授权（domain-manifest §0：file-url 签发侧已校验
  *   属主 + 未删除；此处仅做凭证与路径校验，不查库）。

@@ -66,9 +66,9 @@ export const ID_PATTERN_MESSAGE = 'ID格式不正确（≤32位字母/数字/下
 export const ENV_ASSET_STORAGE_DIR = 'ASSET_STORAGE_DIR';
 export const DEFAULT_ASSET_STORAGE_DIR = './data/assets';
 
-/** 限时 URL 公共前缀（生产指向对象存储/CDN；本地默认指向服务自身静态路径） */
+/** 限时 URL 公共前缀（生产指向对象存储/CDN；本地默认指向服务自身静态路径。ADR-020：文件流在 /api 前缀下） */
 export const ENV_ASSET_URL_PUBLIC_BASE_URL = 'ASSET_URL_PUBLIC_BASE_URL';
-export const DEFAULT_ASSET_URL_PUBLIC_BASE_URL = 'http://localhost:8080/files';
+export const DEFAULT_ASSET_URL_PUBLIC_BASE_URL = 'http://localhost:8080/api/files';
 
 /** HMAC 签名密钥（生产环境必须覆盖；NR-06：仅 env，禁入库/禁进 VO/禁日志） */
 export const ENV_ASSET_URL_SECRET = 'ASSET_URL_SECRET';

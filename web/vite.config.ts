@@ -6,17 +6,15 @@ import Components from 'unplugin-vue-components/vite'
 import { AntDesignVueResolver } from 'unplugin-vue-components/resolvers'
 
 // 规约（frontend-specs 02-mandatory 规则 8）：业务代码 URL 不含 /api 前缀，
-// baseURL '/api' 由请求层统一补齐。代理层**不剥前缀**直传：目标网关
-// （Nginx location /api/）自带前缀剥离 → Node 直挂 /{domain}/{resource}/{action}。
-// （2026-10-21 教训：代理曾自剥 /api 适配旧"全量反代"网关；网关改为仅认
-// /api/ 前缀后双剥失配，全接口 404）
+// baseURL '/api' 由请求层统一补齐。代理层直传 /api/*——服务端全局前缀常开、
+// 网关不剥前缀（ADR-020），本地后端与域名网关同一口径。
+// （两次历史教训：2026-10-21 代理曾自剥 /api 适配旧"全量反代"网关，网关改为
+// 剥前缀后双剥失配全接口 404；2026-12-26 网关剥前缀的手写规则被面板重写，
+// 整站不可用——故前缀归属收归服务端，任何一层都不再剥）
 export default defineConfig(({ mode }) => {
   // 代理目标三优先级：进程 env > web/.env.local（gitignore，写 DECK_API_TARGET=https://<你的域名>）> 本地后端
   const env = loadEnv(mode, process.cwd(), '')
-  // 域名网关（Nginx location /api/）自带前缀剥离 → 直传 /api/*；
-  // 本地直连后端（无网关）→ 仍由代理剥 /api。判定按目标是否本机地址
   const apiTarget = process.env.DECK_API_TARGET || env.DECK_API_TARGET || 'http://localhost:8080'
-  const isLocalBackend = /^https?:\/\/(localhost|127\.0\.0\.1)/.test(apiTarget)
   return {
   plugins: [
     vue(),
@@ -56,7 +54,6 @@ export default defineConfig(({ mode }) => {
         target: apiTarget,
         changeOrigin: true,
         secure: true,
-        ...(isLocalBackend ? { rewrite: (path: string) => path.replace(/^\/api/, '') } : {}),
       },
     },
   },

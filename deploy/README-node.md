@@ -1,20 +1,31 @@
 # deck-loop 后端部署 — Node/NestJS 版
 
-> v3 技术栈。v1 的 Java 部署说明已随 v1 归档作废；Nginx 配置（deploy/nginx-deck-loop.conf）
-> 自 ADR-018 起含 **web 静态站 + /api 反代**两段（SSE 段已随 AI 网关退役删除）。
-> web 管理站部署见下文「Web 管理站部署（ADR-018）」节。
+> v3 技术栈。v1 的 Java 部署说明已随 v1 归档作废。
+> **ADR-020（2026-12-26）**：`/api` 前缀由服务端持有（`setGlobalPrefix('api')` 常开），
+> 网关只把整站原样反代到 Node，不剥前缀；设置 `WEB_DIST_DIR` 后 Web 管理站也由 Node 进程
+> 托管（静态文件 + SPA 兜底）。旧写法「Nginx 静态根 + `/api/` 剥前缀反代」不再受支持。
 
 ## 运行时
 
 - **Node 24（LTS）** 为部署目标（宝塔 Node 版本管理器安装）；工程 `engines.node >= 20`，开发机 22 与服务器 24 同源验证
 
-## 拓扑
+## 拓扑（ADR-020）
 
 ```
-浏览器 ──HTTPS 443──> 宝塔 Nginx ┬─ /（web 静态站，SPA 兜底）──> /www/wwwroot/deck-loop-web（dist 静态文件）
-                               └─ /api 反代 ──> deck-loop-core(Node, 18080) ──> PostgreSQL（deck_loop 库；与 UniGate 共实例不同 database）
-coding agent ──MCP 远程模式（X-Api-Token）──> /api（同一反代；ADR-018 §4.2）
+浏览器 ──HTTPS 443──> 网关（整站原样反代，不剥前缀；宝塔「反向代理」项目默认生成物）
+                        │  proxy_pass http://127.0.0.1:18080;
+                        ▼
+             deck-loop-core（Node，HOST=127.0.0.1）
+               ├─ /api/**        NestJS 控制器（含 /api/files 文件流、/api/deliver/export/download）
+               └─ 其余 GET/HEAD   Web 管理站（WEB_DIST_DIR：/www/wwwroot/deck-loop-web 静态文件 + SPA 兜底）
+                        ▼
+                 PostgreSQL（deck_loop 库；与 UniGate 共用实例、不同 database）
+coding agent ──MCP 远程模式（X-Api-Token）──> https://<域名>/api/...（同一入口）
 ```
+
+为什么这样切：2026-12-26 站点在面板里被重建为「反向代理」项目后，写在 Nginx 手写段里的
+静态根、SPA 兜底与前缀剥离全部丢失，整站回 HTTP 200 的错误信封。前缀与静态站收归服务端
+之后，面板保存、重挂证书、重建项目都只影响「整站反代到 18080」这一条原生规则。
 
 > **ADR-016（2026-11-24）**：持久层已由 MongoDB 迁至 PostgreSQL（TypeORM）。服务器只跑**一个数据库进程**；
 > MongoDB 已于 2026-11-24 完成迁移并从服务器**卸载**（下文「PostgreSQL 切换 runbook」保留为流程存档）。
@@ -57,10 +68,19 @@ AUTH_TOKEN_SECRET=<随机长串>
 EXPORT_SIGN_SECRET=<随机长串>
 ASSET_URL_SECRET=<随机长串>
 ASSET_STORAGE_DIR=/www/wwwroot/deck-loop/data/assets
+# ADR-020：签发 URL（文件流与导出下载都在 /api 前缀下）
+ASSET_URL_PUBLIC_BASE_URL=https://<你的域名>/api/files
+EXPORT_DOWNLOAD_BASE_URL=https://<你的域名>/api
+# ADR-020：web 构建产物目录（绝对路径）。设置后 Node 进程托管 Web 管理站（静态 + SPA 兜底）；
+# 不设置则只提供 /api，首页由网关自己托管
+WEB_DIST_DIR=/www/wwwroot/deck-loop-web
 # ADR-018：AI 网关/渠道域退役——CONFIG_ENC_KEY / GATEWAY_CHANNELS / GLM_API_KEY
 # 不再消费（旧 .env 中残留可删）；AI 产出唯一路径 = coding agent 经 MCP 直写。
 # 可选：AGENT_CONTENT_MAX_MB（agent-create content 上限，缺省 2）
 ```
+
+> 从 ADR-018 旧拓扑升级：把 `ASSET_URL_PUBLIC_BASE_URL` 从 `https://<域名>/files` 改为
+> `https://<域名>/api/files`，加上 `WEB_DIST_DIR`，并按下节改网关规则。
 
 生成随机串：`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 
@@ -75,18 +95,33 @@ ASSET_STORAGE_DIR=/www/wwwroot/deck-loop/data/assets
 
 内存参考：Node 进程 ~120-200MB（`--max-memory-restart 300M` 兜底）——对比 v1 JVM 数百 MB，1GB 小机无压力。
 
-## 5. Nginx（复用既有配置）
+## 5. 网关（ADR-020）
 
-`deploy/nginx-deck-loop.conf` 的 `location /api/ {...}` 反代规则**沿用**（18080 不变）。
-ADR-018 变更：SSE 嵌套段（`/api/gw/task/stream`）已删除——旧站点配置里若仍有该段请移除；
-推荐改用 conf 内 A 段「web 静态站」单站同源拓扑（web + /api 同一域名）。
+网关只做一件事：把整站原样反代到 `http://127.0.0.1:18080`（`proxy_pass` 不带 URI、不写
+静态根、不剥 `/api` 前缀）。这正是宝塔「反向代理」项目（站点 → 反向代理 → 目标
+`http://127.0.0.1:18080`）生成的默认配置，面板保存、重挂证书、重建站点之后无需人工再改。
 
-## 6. 验证
+- 宝塔方式：网站 → 添加站点时项目类型选「反向代理」，或站点设置 → 反向代理 → 添加
+  （目标 URL 填 `http://127.0.0.1:18080`，**不要**加尾斜杠）。
+- 自管 Nginx：见 `deploy/nginx-deck-loop.conf` 的 A 段（整站原样反代）或 B 段（Nginx
+  自己托管 web 静态文件，只反代 `location /api/`，同样不剥前缀）。
+
+## 6. 验证（两条判定缺一不可，ADR-020）
 
 ```bash
-curl -s https://api.<你的域名>/api/auth/account/profile
-# 预期 {"status":false,"code":"BIZ_AUTH_SESSION_EXPIRED",...} JSON（HTTP 200）
+# ① 接口 + /api 前缀 + 数据库往返（合法格式邮箱 + 错误密码）
+curl -s -X POST https://<你的域名>/api/auth/account/login \
+  -H 'Content-Type: application/json' -d '{"email":"health@check.local","password":"x"}'
+# 期望 {"status":false,"code":"BIZ_AUTH_CREDENTIALS",...}
+
+# ② 自托管 Web 管理站：首页必须是 HTML
+curl -s https://<你的域名>/ | head -c 15
+# 期望 <!doctype html>
 ```
+
+只断言 HTTP 200 是假绿：全局异常过滤器对未知路由也回 200 的错误信封（`{"status":false,
+"code":"500",...}`）。① 回「系统繁忙」= 前缀没对上（网关剥了前缀或服务端版本太旧）；
+② 回 JSON = `WEB_DIST_DIR` 未设置或路径下没有 `index.html`。
 
 本地 MCP 开测（ADR-017，推荐形态）：`cd mcp-server && pnpm i && pnpm build && pnpm start`，
 经 ZCode 插件（`plugin/`）或任意 MCP 客户端接入；数据落本机 `~/.deck-loop/`，不依赖本服务端。
@@ -115,18 +150,23 @@ pnpm typecheck && pnpm test && pnpm build   # 三绿后产物在 web/dist/
 - 渲染模板经 TS 路径别名 `@render` 共享 `mcp-server/src/render/render-template.ts`
   （纯 TS 零 node 依赖）——构建机需保留仓库相对目录结构（web/ 与 mcp-server/ 同级）。
 
-### 上传与 Nginx
+### 发布（ADR-020：随 CD 一起发布，Node 自托管）
 
-```bash
-# 产物上传（静态文件，无 node_modules/进程）
-tar -czf deck-web.tgz -C web/dist .
-# 服务器：mkdir -p /www/wwwroot/deck-loop-web && tar -xzf deck-web.tgz -C /www/wwwroot/deck-loop-web
-```
-
-宝塔添加**纯静态站点**（根目录 /www/wwwroot/deck-loop-web），配置文件采用
-`deploy/nginx-deck-loop.conf` A 段：SPA history 兜底（`try_files ... /index.html`）
-+ `/assets/` 长缓存 + `location /api/` 反代 18080（`client_max_body_size 60m` 覆盖
-素材上传/产物回传）。SSL 由宝塔签发。
+- **自动**：`deploy-baota.yml` 同时构建 `web/dist`，打 `deck-web-<sha>.tgz` 随部署包上传；
+  `deploy.sh` 解包到暂存目录、校验 `index.html` 后 `rsync -a --delete --exclude='.*'` 同步到
+  `/www/wwwroot/deck-loop-web`（清掉旧的内容哈希文件，保留面板点文件），属主设 `www`。
+- **手动（仅应急）**：
+  ```bash
+  cd web && pnpm install --frozen-lockfile && pnpm build
+  tar -czf deck-web.tgz -C dist .
+  scp -P <端口> deck-web.tgz root@<服务器>:/tmp/
+  ssh -p <端口> root@<服务器> 'rm -rf /tmp/web.new && mkdir /tmp/web.new && tar -xzf /tmp/deck-web.tgz -C /tmp/web.new \
+    && rsync -a --delete --exclude=".*" /tmp/web.new/ /www/wwwroot/deck-loop-web/ && chown -R www:www /www/wwwroot/deck-loop-web'
+  ```
+- 服务器 `.env` 须有 `WEB_DIST_DIR=/www/wwwroot/deck-loop-web`；Node 重启后自己托管静态文件
+  （`/` 与 SPA 深链回 `index.html`，`/assets/*` 带内容哈希长缓存，其余短缓存，响应由 Node 压缩），
+  网关不需要为 web 写任何 location（见 §5）。
+- 旧目录里的历史哈希文件靠 `rsync --delete` 清理；手工发布时不要漏掉 `--delete`。
 
 ### 验证
 
@@ -141,7 +181,7 @@ tar -czf deck-web.tgz -C web/dist .
 - **备份**：`pg_dump -U deck_loop -h 127.0.0.1 deck_loop | gzip > deck_loop-$(date +%F).sql.gz` + `/www/wwwroot/deck-loop/data/assets/` 目录（素材文件不在库里）
 - **日志**：`pm2 logs deck-loop-core`（宝塔 Node 项目界面可看）
 - **单实例假设**：会话撤销表/登录失败计数在内存——只跑一个实例；多实例前需引 Redis（代码已注释演进点）。个人 API token 校验每次查库（吊销即时生效，无内存撤销表，ADR-018）
-- **web 更新**：本地 `pnpm build` → dist/ 打包上传覆盖 /www/wwwroot/deck-loop-web（纯静态，无需重启任何进程）
+- **web 更新**：由 CD 随部署包发布（见「Web 管理站部署」）；手工覆盖后无需重启进程（静态文件由 Node 读取，直接生效）
 
 ## PostgreSQL 切换 runbook（ADR-016，一次性；破坏性步骤均需人工确认）
 

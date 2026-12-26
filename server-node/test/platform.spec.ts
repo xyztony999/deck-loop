@@ -11,7 +11,7 @@
  *
  * ADR-018：网关退役——SSE/用量入账链随模块删除；个人 token 三端点见 api-token.spec。
  */
-import request from 'supertest';
+import { apiRequest as request } from './helpers/testing-app';
 import {
   TestContext,
   archiveVersion,

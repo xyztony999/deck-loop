@@ -8,7 +8,7 @@
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import request from 'supertest';
+import { apiRequest as request } from './helpers/testing-app';
 import { okData, TestContext } from './helpers/testing-app';
 
 /** 1x1 透明 PNG（67B，合法 IHDR；asset.spec 同款） */

@@ -6,7 +6,7 @@
  * 节点序列化（nodeId 补全/points 剔空白/note/pageHint 空不落键）、
  * 节点校验（1~50/title≤50）、双凭证（会话或 token）、旧路径退役（404）。
  */
-import request from 'supertest';
+import { apiRequest as request } from './helpers/testing-app';
 import { DeckDomainService } from '../src/deck/deck.domain-service';
 import {
   TestContext,

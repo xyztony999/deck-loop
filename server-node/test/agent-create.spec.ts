@@ -7,7 +7,7 @@
  * （pages/instruction/content 体积）、首版 DRAFT→ITERATING、分叉留档、
  * INV-18 引用计数、taskId=agent-<snowflake> 不建任务行、单事务原子性。
  */
-import request from 'supertest';
+import { apiRequest as request } from './helpers/testing-app';
 import {
   TestContext,
   archiveVersion,

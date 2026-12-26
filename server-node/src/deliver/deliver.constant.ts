@@ -79,9 +79,9 @@ export function exportArtifactMaxBytes(): number {
 export const ENV_EXPORT_ARTIFACT_DIR = 'EXPORT_ARTIFACT_DIR';
 export const DEFAULT_EXPORT_ARTIFACT_DIR = './data/exports';
 
-/** 下载凭证 URL 公共前缀（GET /deliver/export/download 拼接基址） */
+/** 下载凭证 URL 公共前缀（GET /deliver/export/download 拼接基址；ADR-020：含 /api 前缀） */
 export const ENV_EXPORT_DOWNLOAD_BASE_URL = 'EXPORT_DOWNLOAD_BASE_URL';
-export const DEFAULT_EXPORT_DOWNLOAD_BASE_URL = 'http://localhost:8080';
+export const DEFAULT_EXPORT_DOWNLOAD_BASE_URL = 'http://localhost:8080/api';
 
 /**
  * 下载凭证 HMAC 签名密钥（生产环境必须覆盖；NR-06：仅 env，禁入库/禁进 VO/禁日志）。

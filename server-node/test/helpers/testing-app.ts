@@ -2,8 +2,11 @@
  * 集成测试基建（v1 BaseTest/TestFixtures 的 TS 平移 + v3 会话形态适配）。
  *
  * - 全管道 HTTP：Test.createTestingModule(AppModule) → createNestApplication，
- *   注册与 main.ts 相同的全局 ValidationPipe（whitelist+transform），supertest
- *   走真实 Express 管道（AuthGuard/ValidationPipe/BizExceptionFilter 全经过）；
+ *   装配走与 main.ts 同一个 configureApp（ADR-020：body 限额 / 全局前缀 api /
+ *   ValidationPipe / CORS / 自托管 web 同口径），supertest 走真实 Express 管道
+ *   （AuthGuard/ValidationPipe/BizExceptionFilter 全经过）；
+ * - 请求路径：业务用例仍写控制器路径（/deck/deck/list），助手经 apiPath 自动补 /api
+ *   前缀；需要裸 supertest 的用例 import { apiRequest as request } 同样自动补前缀；
  * - 会话：v3 鉴权为 X-Auth-Token（platform SessionTokenService）——先注册再登录，
  *   accountId 即业务 userId（token 校验返回 userId=accountId）；
  * - 数据隔离：每用例自建数据（唯一 email/accountId/deckId），不依赖执行顺序；
@@ -11,19 +14,17 @@
  *   ——与 generation 成功回调同款领域写路径（回调线程无会话语境，服务直调），
  *   首版 DRAFT→ITERATING 经 DeckDomainService#onFirstVersionCreated（回调链同款编排）。
  */
-import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { json, urlencoded } from 'express';
-import request from 'supertest';
+import request, { type Test as SupertestTest } from 'supertest';
 import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { newDb, DataType } from 'pg-mem';
 import { AppModule } from '../../src/app.module';
 import { ALL_ENTITIES } from '../../src/common/typeorm-config';
+import { API_PREFIX, configureApp } from '../../src/common/configure-app';
 import { DeckDomainService } from '../../src/deck/deck.domain-service';
 import { VersionArchiveService } from '../../src/version/version.archive-service';
 import { VersionArchiveCommand } from '../../src/version/version.dto';
-import { agentContentMaxBytes } from '../../src/version/version.agent-service';
 
 /**
  * pg-mem 内存 PostgreSQL（ADR-016 测试基建）：每 TestContext 独立建库 +
@@ -112,19 +113,17 @@ export class TestContext {
     private readonly ds: DataSource,
   ) {}
 
-  /** 启动完整 Nest 应用（含与 main.ts 一致的全局管道/body 限额），不监听端口 */
-  static async create(): Promise<TestContext> {
+  /** 启动完整 Nest 应用（装配与 main.ts 同一函数），不监听端口 */
+  static async create(options: { webDistDir?: string } = {}): Promise<TestContext> {
     const dataSource = await createTestDataSource();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DataSource)
       .useValue(dataSource)
       .compile();
     const app = moduleRef.createNestApplication({ bodyParser: false });
-    // 与 main.ts 同口径：agent-create content 红线配套 body 限额
-    const bodyLimit = `${Math.ceil(agentContentMaxBytes() / 1024 / 1024) + 1}mb`;
-    app.use(json({ limit: bodyLimit }));
-    app.use(urlencoded({ extended: true, limit: bodyLimit }));
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    // 与 main.ts 同一装配函数（ADR-020）：body 限额、/api 前缀、校验管道、CORS、
+    // 自托管 web（webDistDir 传入时启用，覆盖 env）——测试管道即生产管道
+    await configureApp(app, options.webDistDir === undefined ? {} : { webDistDir: options.webDistDir });
     await app.init();
     return new TestContext(app, app.getHttpServer(), dataSource);
   }
@@ -199,7 +198,7 @@ export async function postJson(
 ): Promise<unknown> {
   assertRelativePath(path);
   const res = await request(ctx.server as never)
-    .post(path)
+    .post(apiPath(path))
     .set('x-auth-token', session.token)
     .send(body ?? {});
   expect(res.status).toBe(200);
@@ -211,6 +210,32 @@ function assertRelativePath(path: string): void {
   if (!path.startsWith('/') || path.startsWith('//')) {
     throw new Error(`测试助手仅接受应用内相对路径: ${path}`);
   }
+}
+
+/** 控制器路径补全局前缀（ADR-020：/api 常开）；已是 /api 或 /api/... 的原样返回 */
+export function apiPath(path: string): string {
+  return path === `/${API_PREFIX}` || path.startsWith(`/${API_PREFIX}/`)
+    ? path
+    : `/${API_PREFIX}${path}`;
+}
+
+type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+
+/**
+ * supertest 封装：get/post 等的应用内路径自动补 /api 前缀，其余用法与裸 supertest 一致。
+ * 需要裸调用（multipart 上传、文件流 GET）的用例：
+ *   import { apiRequest as request } from './helpers/testing-app';
+ */
+export function apiRequest(server: unknown): Record<HttpMethod, (path: string) => SupertestTest> {
+  const agent = request(server as never);
+  const send = (method: HttpMethod) => (path: string) => agent[method](apiPath(path));
+  return {
+    get: send('get'),
+    post: send('post'),
+    put: send('put'),
+    patch: send('patch'),
+    delete: send('delete'),
+  };
 }
 
 /** @Public 端点路由白名单（编译期键约束：不接受任意 URL 字符串） */
@@ -226,7 +251,7 @@ export async function postPublic(
   body: unknown,
 ): Promise<unknown> {
   const res = await request(ctx.server as never)
-    .post(PUBLIC_ROUTES[route])
+    .post(apiPath(PUBLIC_ROUTES[route]))
     .send(body ?? {});
   expect(res.status).toBe(200);
   return res.body;
@@ -254,7 +279,7 @@ export async function postWithToken(
 ): Promise<unknown> {
   assertRelativePath(path);
   const res = await request(ctx.server as never)
-    .post(path)
+    .post(apiPath(path))
     .set('x-api-token', token)
     .send(body ?? {});
   expect(res.status).toBe(200);

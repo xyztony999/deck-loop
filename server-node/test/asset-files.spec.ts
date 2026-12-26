@@ -1,8 +1,8 @@
 /**
- * 素材限时 URL 文件流端点（GET /files/{userId}/{hash}.{ext}?expires=&sign=）。
+ * 素材限时 URL 文件流端点（GET /api/files/{userId}/{hash}.{ext}?expires=&sign=；ADR-020：全局前缀 /api）。
  *
  * 背景（2026-10-20 客户端 404 修复的回归锁定）：file-url 签发的绝对 URL 指向
- * {ASSET_URL_PUBLIC_BASE_URL}/...（默认 .../files），但 Node 侧此前从未实现该
+ * {ASSET_URL_PUBLIC_BASE_URL}/...（默认 .../api/files），但 Node 侧此前从未实现该
  * 路由——客户端 <img>/fetchImageAsDataUri 全部失败。本组用例锁定：
  * 签发-验证回环、篡改/过期/白名单外拒绝、Content-Type 与 svg CSP 头。
  */

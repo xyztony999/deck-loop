@@ -27,7 +27,7 @@
 ## 3. 渲染管线（前端）
 
 1. version_detail → content（pages[]→blocks[]）。
-2. extractAssetIds(content) → asset_file_url → GET /files/{userId}/{name}?expires=&sign=（HMAC 签名，浏览器直取）。
+2. extractAssetIds(content) → asset_file_url → GET /api/files/{userId}/{name}?expires=&sign=（HMAC 签名，浏览器直取；ADR-020：文件流在全局前缀 /api 下）。
 3. parseSlides(content) → slidesHtml(slides, imageUrls) → 画布内框（**文档表面永远白纸** --dl-doc-bg，07 §1；1280×720 逻辑尺寸缩放适配）。
 4. 图片加载失败占位（PLACEHOLDER 块灰底标注）；SVG 素材经服务端 CSP 约束直显。
 

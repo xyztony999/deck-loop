@@ -24,6 +24,9 @@ workspace:
     enum_pool: workspace/01-solution/common-spec/04-business-enum.md
     common_enums: workspace/01-solution/common-spec/03-common-enums.md
     select_pool: workspace/01-solution/common-spec/05-select-service-pool.md
+website:
+  root: site
+  url: https://deckloop.tonyxyz.cn
 slots:
   table_prefixes:
     core: dl_

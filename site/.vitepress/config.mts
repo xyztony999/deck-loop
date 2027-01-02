@@ -113,6 +113,8 @@ export default defineConfig({
   appearance: false,
   // URL 保留 .html 后缀（不启用 cleanUrls），产物可被任意静态服务器直接读取
   cleanUrls: false,
+  // README.md 是维护者说明，不发布到站点（DR-05 模板骨架）
+  srcExclude: ['README.md', 'scripts/**'],
   head: [
     ['link', { rel: 'icon', href: '/brand/favicon.ico' }],
     ['link', { rel: 'icon', type: 'image/png', href: '/brand/favicon.png' }],

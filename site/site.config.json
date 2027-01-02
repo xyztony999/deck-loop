@@ -1,7 +1,14 @@
 {
   "product": "Deck-Loop",
   "siteUrl": "https://deckloop.tonyxyz.cn",
-  "versionSources": [],
+  "versionSources": [
+    {
+      "name": "plugin",
+      "label": "插件版本",
+      "source": "marketplace.json",
+      "jsonPath": "plugins.0.version"
+    }
+  ],
   "docs": [],
   "assets": [],
   "requiredPages": ["index.md"]

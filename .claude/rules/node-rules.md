@@ -3,7 +3,7 @@ name: node-rules
 description: Node/NestJS+MongoDB 栈级强制规则（Gate 2 扫描基线）
 ---
 
-# 栈级强制规则（node-nestjs-mongo）
+# 栈级强制规则
 
 > Gate 2 的栈层执行清单；与引擎 GR 条目、业务 profile 规则分层组装。
 
@@ -27,3 +27,4 @@ description: Node/NestJS+MongoDB 栈级强制规则（Gate 2 扫描基线）
 - NR-11 未测路径：Service 核心流缺集成测试（jest）——记覆盖率缺口
 - NR-12 事件订阅方做了重业务逻辑（订阅方应仅做通知/投影类轻处理）
 - NR-13 多实例不安全实现（内存队列/内存会话未声明单实例假设）
+- NR-14 面向用户的错误消息/业务提示含 AI 味（emoji/感叹号堆叠、空洞夸赞、系统腔/翻译腔）——用户可见 `message` 必须直白说清原因与出路："机构名称已存在" ✓；"数据校验异常！" ✗（机制源 engine-rules ER-04；日志不受约束）

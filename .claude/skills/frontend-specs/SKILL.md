@@ -5,7 +5,7 @@ description: Vue3引擎栈前端代码规格 - 编码规则、UI/UX规范、代�
 
 # Vue3 引擎栈 — 前端代码规格（frontend-specs）
 
-> **层级**：L2 技术栈 profile（vue3-engine）。📎 参考示例（scm）：组件名（ScmListPage/ScmCardPage 等，框架事实保留原样）、模块示例（srm./scheme. 等标识）来自 scm 参考实现；项目级标识按 manifest 槽位替换。D4 组件推断表（引擎 design skill 引用）以本规格为准。
+> **层级**：L2 技术栈 profile。📎 参考示例（demo）：组件名（DataListPage/DataCardPage 等）与模块示例（dict./org. 等标识）均为中性示例名；项目级标识按 manifest 槽位替换。D4 组件推断表（引擎 design skill 引用）以本规格为准。
 
 详细内容已拆分为以下专题文档：
 

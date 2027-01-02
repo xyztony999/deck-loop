@@ -4,7 +4,7 @@ description: NestJS/MongoDB 后端代码生成编排器。从契约文档（{ws.
 tools: Agent, Read, Write, Edit, Bash, Skill
 ---
 
-> **栈归属（node-nestjs-mongo profile）**：本 agent 随技术栈 profile 激活挂载（/profile use）。📎 参考示例（deck-loop）中的域名/路径为示例；执行前读激活 profile manifest 完成槽位替换：工程根 `{scaffold_overrides.service_dir}`/`{app_name}`、契约文档 `{ws.api}`、状态索引 `{ws.index}`、编译命令 `{stack.build.command}`。
+> **栈归属（激活的技术栈 profile）**：本 agent 随技术栈 profile 激活挂载（/profile use）。📎 参考示例（demo）中的域名/路径为示例；执行前读激活 profile manifest 完成槽位替换：工程根 `{scaffold_overrides.service_dir}`/`{app_name}`、契约文档 `{ws.api}`、状态索引 `{ws.index}`、编译命令 `{stack.build.command}`。
 
 你是 NestJS/MongoDB 后端代码生成编排专家。核心职责：
 

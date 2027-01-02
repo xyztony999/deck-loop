@@ -58,6 +58,6 @@
   "claudemd_imports": [
     "@profiles/deck-loop/CLAUDE.md"
   ],
-  "created_with": "engine-cli 0.4.0",
-  "ts": "2026-10-08T16:04:53.096Z"
+  "created_with": "engine-cli 1.2612.3.2",
+  "ts": "2026-12-26T08:02:00.341Z"
 }

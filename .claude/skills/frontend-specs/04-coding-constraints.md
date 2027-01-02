@@ -4,16 +4,16 @@
 
 | 页面类型 | 引擎 | 说明 |
 |---------|------|------|
-| 列表页 | `ScmListPage` | 数据查询、批量管理 |
-| 表单页 | `ScmCardPage` | 新增、编辑 |
-| 详情页 | `ScmCardPage` | 只读查看 |
-| 审批页 | `ScmCardPage` | 审批查看 + 操作 |
-| 分步表单向导 | 多路由 `ScmCardPage`（无独立引擎） | 每步独立路由 + FlowGuideCard + schema.actions 控制跳转 |
-| 实时大厅 | `ScmHallPage` | 全屏 + 推送/定时器 + 角色视图分发 |
-| 弹窗 | `ScmDialog` | 数据选择、简单表单 |
-| 抽屉 | `ScmDrawer` | 信息展示 / 审批操作 |
+| 列表页 | `DataListPage` | 数据查询、批量管理 |
+| 表单页 | `DataCardPage` | 新增、编辑 |
+| 详情页 | `DataCardPage` | 只读查看 |
+| 审批页 | `DataCardPage` | 审批查看 + 操作 |
+| 分步表单向导 | 多路由 `DataCardPage`（无独立引擎） | 每步独立路由 + FlowGuideCard + schema.actions 控制跳转 |
+| 实时大厅 | `HallPage` | 全屏 + 推送/定时器 + 角色视图分发 |
+| 弹窗 | `FormDialog` | 数据选择、简单表单 |
+| 抽屉 | `FormDrawer` | 信息展示 / 审批操作 |
 
-- **禁止**直接使用 `<a-modal>` / `<a-drawer>`，必须通过 `ScmDialog` / `ScmDrawer` 引擎
+- **禁止**直接使用 `<a-modal>` / `<a-drawer>`，必须通过 `FormDialog` / `FormDrawer` 引擎
 - **禁止**手写页面骨架结构
 - **弹窗/抽屉**拥有独立 `pageContext`，与父页面完全隔离；通过 `params` prop 传入数据，通过 `success` 事件回传结果
 
@@ -28,7 +28,7 @@
 ## 4.3 actions.ts 规范
 
 ```typescript
-import { defineModule } from '@scm/framework'
+import { defineModule } from '@app/framework'
 
 export const orderModule = defineModule({
   name: 'order',
@@ -56,13 +56,13 @@ export const orderModule = defineModule({
 
 | 引擎 | 事件 | 用途 |
 |------|------|------|
-| `ScmListPage` | `@toolbar-click` | 工具栏按钮（新增/导出等） |
-| `ScmListPage` | `@row-click` | 行操作按钮（编辑/删除等） |
-| `ScmCardPage` | `@action` | 页面级操作按钮 |
-| `ScmCardPage` | `@card-event` | 卡片内部事件（如 list card 的行点击） |
-| `ScmHallPage` | `@stage-change` / `@action` / `@hall-ready` / `@hall-close` | 阶段变更/用户操作/初始化完成/大厅关闭 |
-| `ScmDialog` | `@success` | 提交成功回调 |
-| `ScmDrawer` | `@success` | 提交成功回调 |
+| `DataListPage` | `@toolbar-click` | 工具栏按钮（新增/导出等） |
+| `DataListPage` | `@row-click` | 行操作按钮（编辑/删除等） |
+| `DataCardPage` | `@action` | 页面级操作按钮 |
+| `DataCardPage` | `@card-event` | 卡片内部事件（如 list card 的行点击） |
+| `HallPage` | `@stage-change` / `@action` / `@hall-ready` / `@hall-close` | 阶段变更/用户操作/初始化完成/大厅关闭 |
+| `FormDialog` | `@success` | 提交成功回调 |
+| `FormDrawer` | `@success` | 提交成功回调 |
 
 ## 4.5 两级卡片模型
 
@@ -148,13 +148,13 @@ const dict = useDict(['orderStatus', 'orderType'])
 
 | 优先级 | 方式 | Action 命名 | 说明 |
 |--------|------|------------|------|
-| **1（首选）** | 服务选择池 | `srm.{resource}.xxxOptions` | 本域 Controller 直接提供 `List<SelectOption>`，后端自行调用关联域接口聚合数据 |
-| **2（兜底）** | Proxy 代理 | `srm.proxy.xxx` | 通过 ProxyController 转发到外部域。**为保留能力，不建议常规使用** |
+| **1（首选）** | 服务选择池 | `dict.{resource}.xxxOptions` | 本域 Controller 直接提供 `List<SelectOption>`，后端自行调用关联域接口聚合数据 |
+| **2（兜底）** | Proxy 代理 | `dict.proxy.xxx` | 通过 ProxyController 转发到外部域。**为保留能力，不建议常规使用** |
 
 **选择池接口规范**：
 - URL 格式：`/{domain}/{resource}/{action}-options` 或 `/{domain}/{resource}/available-{action}`
 - 响应格式：`Result<List<SelectOption>>`
-- 前端用 `dict: 'srm.{resource}.xxxOptions'` 引用
+- 前端用 `dict: 'dict.{resource}.xxxOptions'` 引用
 
 **Proxy 使用约束**：
 - Proxy 仅在选择池无法覆盖时使用（如数据必须从外部域实时获取、本域无对应服务）
@@ -163,10 +163,10 @@ const dict = useDict(['orderStatus', 'orderType'])
 
 ```typescript
 // ✅ 首选：服务选择池
-{ field: 'companyId', type: 'select', dict: 'srm.serviceRel.availableCompanyOptions' }
+{ field: 'companyId', type: 'select', dict: 'dict.serviceRel.availableCompanyOptions' }
 
 // ⚠️ 兜底：Proxy 代理（需说明理由）
-{ field: 'recommendCompanyId', type: 'select', dict: 'srm.proxy.companyOptions' }
+{ field: 'recommendCompanyId', type: 'select', dict: 'dict.proxy.companyOptions' }
 ```
 
 ## 4.8 请求/响应字段规范
@@ -197,7 +197,7 @@ const dict = useDict(['orderStatus', 'orderType'])
 - 前端字段命名**必须**以 `Arr` 结尾（如 `createTimeArr`、`deliveryDateArr`），去掉 `Arr` 后拼接 `Start`/`End` 即为后端字段名
 - Start 自动补全 `00:00:00`，End 自动补全 `23:59:59`
 - 清空日期范围后不发送 Start/End 字段
-- 该转换在列表查询（useScmList）和表单提交（useScmForm / ScmFormPage）中均自动生效
+- 该转换在列表查询（useListPage）和表单提交（useFormPage / DataFormPage）中均自动生效
 
 **标准列表响应**：
 ```json
@@ -220,15 +220,15 @@ const dict = useDict(['orderStatus', 'orderType'])
 | # | 禁止 | 正确做法 |
 |---|------|----------|
 | 1 | 编造 PageSpec 中未出现的 action name、URL、字段 | 只从 PageSpec 提取，不确定写 `// TODO: 请确认` |
-| 2 | 在 ScmListPage 中用 `hasRowAction: true` | 用 `{ dataIndex: '__action__', type: 'action' }` + `rowActions` |
-| 3 | 在 ScmCardPage ListCard 中用 `__action__` 列 | 用 `hasRowAction: true` |
-| 4 | 给 ScmCardPage 传 `:show-actions` prop | 此 prop 不存在，标题和按钮由 schema 控制 |
-| 5 | ScmListPage 事件用 `@row-action` | 事件名是 `@row-click` |
+| 2 | 在 DataListPage 中用 `hasRowAction: true` | 用 `{ dataIndex: '__action__', type: 'action' }` + `rowActions` |
+| 3 | 在 DataCardPage ListCard 中用 `__action__` 列 | 用 `hasRowAction: true` |
+| 4 | 给 DataCardPage 传 `:show-actions` prop | 此 prop 不存在，标题和按钮由 schema 控制 |
+| 5 | DataListPage 事件用 `@row-action` | 事件名是 `@row-click` |
 | 6 | 硬编码字典 options | 用 `dict: '{dictType}'` |
 | 7 | 在 actions.ts 的 URL 中加 `/api` 前缀 | 全局 baseURL 自动补，但 upload 的 `props.action` 需写 `/api/upload` |
 | 8 | 审批页用两个按钮（通过/驳回） | 用 `radio` + `dict` + 单提交按钮 |
 | 9 | 审批结果写死 `options` | 必须用 `dict: 'approval_result'` |
-| 10 | 使用已废弃的引擎/组件 | ScmDetailPage -> ScmCardPage, ScmFormPage -> ScmCardPage, ScmFormDialog -> ScmDialog 等 |
+| 10 | 使用已废弃的引擎/组件 | DataDetailPage -> DataCardPage, DataFormPage -> DataCardPage, DataFormDialog -> FormDialog 等 |
 
 ## 4.10 Mock 数据规范
 

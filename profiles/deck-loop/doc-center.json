@@ -1,8 +1,8 @@
 {
   "_generated": {
-    "version": 3,
+    "version": 4,
     "note": "本文件由 engine-gui 文档中心根据项目架构自动生成，可手工编辑（编辑后原样生效）；删除本文件后下次访问将按最新架构重新生成。",
-    "generatedAt": "2026-11-25T13:26:21.932Z",
+    "generatedAt": "2026-12-26T06:58:21.419Z",
     "generator": "engine-gui doc-center 生成器（/dc/api/domains · /api/projects/:id/funcview）"
   },
   "names-map": {},
@@ -60,38 +60,6 @@
               "code": "AGG-1",
               "name": "话术模板 PromptTemplate",
               "desc": "标题、话术正文、分类、使用场景"
-            }
-          ],
-          "upperRibs": [],
-          "lowerRibs": []
-        }
-      },
-      "~~渠道偏好域~~（退役 v1.3）": {
-        "name": "~~渠道偏好域~~（退役 v1.3）",
-        "layer": "基础数据域",
-        "related": "—",
-        "fishbone": {
-          "spine": [
-            {
-              "code": "D4",
-              "name": "~~渠道偏好域~~（退役 v1.3）",
-              "desc": "~~用户级生成资源配置~~（ADR-018 移除）"
-            }
-          ],
-          "upperRibs": [],
-          "lowerRibs": []
-        }
-      },
-      "~~AI 网关域~~（退役 v1.3）": {
-        "name": "~~AI 网关域~~（退役 v1.3）",
-        "layer": "通用域（平台）",
-        "related": "—",
-        "fishbone": {
-          "spine": [
-            {
-              "code": "AGG-1",
-              "name": "~~渠道偏好 ChannelPreference~~（移除 v1.3）",
-              "desc": "用户ID、默认渠道/模型、分任务类型档位(JSON)"
             }
           ],
           "upperRibs": [],
@@ -160,7 +128,7 @@
             "condition": ""
           },
           {
-            "name": "生成任务 GenerationTask（网关视角）（退役 v1.3）",
+            "name": "生成任务 GenerationTask",
             "table": "",
             "type": "entity",
             "relation": "服务于 Deck/DeckVersion",
@@ -209,22 +177,6 @@
         "objects": [
           {
             "name": "话术模板 PromptTemplate",
-            "table": "",
-            "type": "aggregate",
-            "relation": "",
-            "parent": null,
-            "condition": ""
-          }
-        ]
-      },
-      "~~AI 网关域~~（退役 v1.3）": {
-        "description": "~~provider 适配/路由/任务调度/计量~~（ADR-018 移除）",
-        "tablePrefix": "",
-        "tableCount": 0,
-        "aggregateRoot": "~~渠道偏好 ChannelPreference~~（移除 v1.3）",
-        "objects": [
-          {
-            "name": "~~渠道偏好 ChannelPreference~~（移除 v1.3）",
             "table": "",
             "type": "aggregate",
             "relation": "",

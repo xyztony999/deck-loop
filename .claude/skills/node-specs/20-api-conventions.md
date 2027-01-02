@@ -1,7 +1,7 @@
 # Node/NestJS + MongoDB 栈 — 核心编码规约（20）
 
-> 层级：L2 技术栈 profile（node-nestjs-mongo）。本文为 D3 契约设计（{stack.api_spec}）与代码生成的技术基线。
-> 📎 参考示例（deck-loop）：路径/枚举等具体值均为示例；执行前按激活业务 profile 的 manifest 槽位替换。
+> 层级：L2 技术栈 profile。本文为 D3 契约设计（{stack.api_spec}）与代码生成的技术基线。
+> 📎 参考示例（demo）：路径/枚举等具体值均为示例；执行前按激活业务 profile 的 manifest 槽位替换。
 
 ## 1. 契约冻结原则
 

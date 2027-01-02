@@ -4,7 +4,7 @@ description: NestJS/MongoDB 工程脚手架。在 {BACKEND_ROOT} 创建单服务
 tools: Bash, Write, Read
 ---
 
-> **栈归属（node-nestjs-mongo profile）**：执行前读激活 profile manifest 替换槽位：工程目录 `{scaffold_overrides.service_dir}`（业务仓根下）、应用名 `{app_name}`、npm scope `{npm_scope}`。
+> **栈归属（激活的技术栈 profile）**：执行前读激活 profile manifest 替换槽位：工程目录 `{scaffold_overrides.service_dir}`（业务仓根下）、应用名 `{app_name}`、npm scope `{npm_scope}`。
 
 职责：**只搭骨架不写业务**（业务域模块由 orchestrator agent 生成）。
 

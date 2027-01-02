@@ -4,27 +4,27 @@
 
 | 页面类型 | 引擎 | 说明 |
 |---------|------|------|
-| 列表页 | `ScmListPage` | 数据查询、批量管理 |
-| 表单页 | `ScmCardPage` | 新增、编辑 |
-| 详情页 | `ScmCardPage` | 只读查看 |
-| 审批页 | `ScmCardPage` | 审批查看 + 操作 |
-| 分步表单向导 | `ScmStepFormPage` | 步骤编排 + per-step 校验 + 条件跳过 |
-| 实时大厅 | `ScmHallPage` | 全屏 + 推送/定时器 + 角色视图分发 |
-| 弹窗 | `ScmDialog` | 数据选择、简单表单 |
-| 抽屉 | `ScmDrawer` | 信息展示 / 审批操作 |
+| 列表页 | `DataListPage` | 数据查询、批量管理 |
+| 表单页 | `DataCardPage` | 新增、编辑 |
+| 详情页 | `DataCardPage` | 只读查看 |
+| 审批页 | `DataCardPage` | 审批查看 + 操作 |
+| 分步表单向导 | `DataStepFormPage` | 步骤编排 + per-step 校验 + 条件跳过 |
+| 实时大厅 | `HallPage` | 全屏 + 推送/定时器 + 角色视图分发 |
+| 弹窗 | `FormDialog` | 数据选择、简单表单 |
+| 抽屉 | `FormDrawer` | 信息展示 / 审批操作 |
 
 Config 驱动使用 `define` 系列辅助函数：
 
 | 引擎 | 辅助函数 | 返回类型 |
 |------|---------|---------|
-| `ScmListPage` | `defineListPage(schema)` | `ListPageSchema` |
-| `ScmCardPage` | `defineCardPage(schema)` | `CardPageSchema` |
-| `ScmHallPage` | `defineHallPage(schema)` | `HallPageSchema` |
-| `ScmDialog` | `defineDialog(schema)` | `DialogSchema` |
-| `ScmDrawer` | `defineDrawer(schema)` | `DrawerSchema` |
-| `ScmStepFormPage` | `defineStepFormPage(schema)` | `StepFormPageSchema` |
+| `DataListPage` | `defineListPage(schema)` | `ListPageSchema` |
+| `DataCardPage` | `defineCardPage(schema)` | `CardPageSchema` |
+| `HallPage` | `defineHallPage(schema)` | `HallPageSchema` |
+| `FormDialog` | `defineDialog(schema)` | `DialogSchema` |
+| `FormDrawer` | `defineDrawer(schema)` | `DrawerSchema` |
+| `DataStepFormPage` | `defineStepFormPage(schema)` | `StepFormPageSchema` |
 
-## 3.2 ScmListPage
+## 3.2 DataListPage
 
 **ListPageSchema 结构**:
 ```typescript
@@ -54,7 +54,7 @@ Config 驱动使用 `define` 系列辅助函数：
 
 **Expose**: `refresh()`, `handleSearch()`, `handleReset()`
 
-## 3.3 ScmCardPage
+## 3.3 DataCardPage
 
 **CardPageSchema 结构**:
 ```typescript
@@ -82,7 +82,7 @@ Config 驱动使用 `define` 系列辅助函数：
 
 **Expose**: `reload()`, `pageContext`, `formData`, `handleSubmit()`
 
-## 3.4 ScmStepFormPage
+## 3.4 DataStepFormPage
 
 **StepFormPageSchema 结构**:
 ```typescript
@@ -113,7 +113,7 @@ Config 驱动使用 `define` 系列辅助函数：
 
 **Expose**: `goToStep(n)`, `getStepStatus()`, `getCurrentStep()`
 
-## 3.5 ScmHallPage
+## 3.5 HallPage
 
 **HallPageSchema 结构**:
 ```typescript
@@ -134,7 +134,7 @@ Config 驱动使用 `define` 系列辅助函数：
 
 使用独立 `HallPageContext`，通过 `useHallContext()` 消费。
 
-## 3.6 ScmDialog
+## 3.6 FormDialog
 
 **DialogSchema 结构**:
 ```typescript
@@ -151,7 +151,7 @@ Config 驱动使用 `define` 系列辅助函数：
 Props: `schema`, `visible`(v-model), `params`, `editId`, `width`
 Events: `update:visible`, `success`
 
-## 3.7 ScmDrawer
+## 3.7 FormDrawer
 
 **DrawerSchema 结构**:
 ```typescript
@@ -168,7 +168,7 @@ Props: `schema`, `open`(v-model), `params`, `detailId`, `width`
 Events: `update:open`, `success`
 Expose: `reload()`, `pageContext`, `formData`
 
-## 3.8 场景模板 — 列表页（ScmListPage）
+## 3.8 场景模板 — 列表页（DataListPage）
 
 **适用**：master_data 的标准列表+新建+编辑+删除。
 
@@ -185,7 +185,7 @@ views/{domain}/{resource}/
 ### {Module}List.config.ts
 
 ```typescript
-import { defineListPage } from '@scm/framework'
+import { defineListPage } from '@app/framework'
 
 export default defineListPage({
   title: '{模块名称}',
@@ -204,7 +204,7 @@ export default defineListPage({
     { dataIndex: '{status}', title: '{状态}', width: 100, type: 'dict', dictType: '{dictType}', align: 'center' },
     { dataIndex: '{date}', title: '{日期}', width: 170, ellipsis: true },
     { dataIndex: '{amount}', title: '{金额}', width: 120, align: 'right' },
-    // ScmListPage 操作列必须用 __action__
+    // DataListPage 操作列必须用 __action__
     { dataIndex: '__action__', title: '操作', type: 'action', width: 160, fixed: 'right' },
   ],
   toolbar: [
@@ -225,7 +225,7 @@ export default defineListPage({
 ### {Module}Dialog.config.ts
 
 ```typescript
-import { defineDialog } from '@scm/framework'
+import { defineDialog } from '@app/framework'
 
 export default defineDialog({
   title: '{模块名称}',
@@ -256,7 +256,7 @@ export default defineDialog({
 ### {Module}Detail.config.ts
 
 ```typescript
-import { defineDrawer } from '@scm/framework'
+import { defineDrawer } from '@app/framework'
 
 export default defineDrawer({
   title: '{模块名称}详情',
@@ -285,14 +285,14 @@ export default defineDrawer({
 ```vue
 <template>
   <div class="{module}-page">
-    <ScmListPage
+    <DataListPage
       ref="listRef"
       :schema="listConfig"
       @toolbar-click="handleToolbarClick"
       @row-click="handleRowClick"
     />
 
-    <ScmDialog
+    <FormDialog
       :schema="dialogConfig"
       :visible="dialogVisible"
       :edit-id="editId"
@@ -300,7 +300,7 @@ export default defineDrawer({
       @success="listRef?.refresh()"
     />
 
-    <ScmDrawer
+    <FormDrawer
       v-model:open="detailOpen"
       :schema="detailConfig"
       :detail-id="detailId"
@@ -311,11 +311,11 @@ export default defineDrawer({
 <script setup lang="ts">
 import { ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { ScmListPage, ScmDialog, ScmDrawer, getActionExecutor } from '@scm/framework'
+import { DataListPage, FormDialog, FormDrawer, getActionExecutor } from '@app/framework'
 import listConfig from './{Module}List.config'
 import dialogConfig from './{Module}Dialog.config'
 import detailConfig from './{Module}Detail.config'
-import type { ToolbarConfig, ActionConfig } from '@scm/framework'
+import type { ToolbarConfig, ActionConfig } from '@app/framework'
 
 const listRef = ref()
 const dialogVisible = ref(false)
@@ -354,17 +354,17 @@ async function handleRowClick(btn: ActionConfig, row: any) {
 ```
 
 **关键规则**：
-- ScmListPage 事件是 `@toolbar-click` 和 `@row-click`（不是 `@row-action`）
-- ScmDialog 用 `:visible` + `@update:visible`
-- ScmDrawer 用 `v-model:open` + `:detail-id`
+- DataListPage 事件是 `@toolbar-click` 和 `@row-click`（不是 `@row-action`）
+- FormDialog 用 `:visible` + `@update:visible`
+- FormDrawer 用 `v-model:open` + `:detail-id`
 - Dialog 成功后调用 `listRef?.refresh()` 刷新列表
 
-## 3.9 场景模板 — 多标签统计列表页（ScmCardPage tab）
+## 3.9 场景模板 — 多标签统计列表页（DataCardPage tab）
 
-**适用**：business_doc 的订单列表、询价列表等"顶部统计 + Tab 状态切换 + 列表"页面。
+**适用**：business_doc 的订单列表、工单列表等"顶部统计 + Tab 状态切换 + 列表"页面。
 
 ```typescript
-import { defineCardPage } from '@scm/framework'
+import { defineCardPage } from '@app/framework'
 
 export default defineCardPage({
   title: '{模块名称}',
@@ -397,7 +397,7 @@ export default defineCardPage({
         hasPagination: true,
         hasTabFilter: true,
         hasToolbar: true,
-        hasRowAction: true,          // ScmCardPage ListCard 用这个
+        hasRowAction: true,          // DataCardPage ListCard 用这个
         toolbar: [{ code: 'add', name: '新建', type: 'primary' }],
         tableColumns: [
           { dataIndex: '{field}', title: '{label}', width: 160 },
@@ -413,14 +413,14 @@ export default defineCardPage({
 | 错误 | 正确做法 |
 |------|----------|
 | `tableColumns` 中加 `__action__` 列 | 只设 `hasRowAction: true`，框架自动生成操作列 |
-| ScmCardPage 中用 `@row-action` | 事件名是 `@action` |
+| DataCardPage 中用 `@row-action` | 事件名是 `@action` |
 
-## 3.10 场景模板 — 表单页（ScmCardPage anchor/vertical）
+## 3.10 场景模板 — 表单页（DataCardPage anchor/vertical）
 
-**适用**：供应商录入、合同编辑等多分组表单。
+**适用**：客户录入、合同编辑等多分组表单。
 
 ```typescript
-import { defineCardPage } from '@scm/framework'
+import { defineCardPage } from '@app/framework'
 
 export default defineCardPage({
   title: '{模块名称}',
@@ -461,12 +461,12 @@ export default defineCardPage({
 })
 ```
 
-## 3.11 场景模板 — 审批页（ScmCardPage vertical）
+## 3.11 场景模板 — 审批页（DataCardPage vertical）
 
 **适用**：审批详情、合同审批等"提示 + 详情 + 审批意见"页面。
 
 ```typescript
-import { defineCardPage } from '@scm/framework'
+import { defineCardPage } from '@app/framework'
 
 export default defineCardPage({
   title: '审批详情',
@@ -509,12 +509,12 @@ export default defineCardPage({
 
 **关键规则**：审批结果用 `radio` + `dict`，禁止硬编码 options，禁止用两个按钮。
 
-## 3.12 场景模板 — 详情页（ScmCardPage vertical）
+## 3.12 场景模板 — 详情页（DataCardPage vertical）
 
 **适用**：合同详情、订单详情等多区域只读展示。
 
 ```typescript
-import { defineCardPage } from '@scm/framework'
+import { defineCardPage } from '@app/framework'
 
 export default defineCardPage({
   title: '{模块名称}详情',
@@ -539,10 +539,10 @@ export default defineCardPage({
 })
 ```
 
-## 3.13 场景模板 — 左树右列表（ScmCardPage horizontal）
+## 3.13 场景模板 — 左树右列表（DataCardPage horizontal）
 
 ```typescript
-import { defineCardPage } from '@scm/framework'
+import { defineCardPage } from '@app/framework'
 
 export default defineCardPage({
   title: '{模块名称}',
@@ -567,12 +567,12 @@ export default defineCardPage({
 })
 ```
 
-## 3.14 场景模板 — 分步表单向导（ScmStepFormPage）
+## 3.14 场景模板 — 分步表单向导（DataStepFormPage）
 
-**适用**：采购方案编制、投标编制等多步骤向导。
+**适用**：项目立项、年度预算等多步骤向导。
 
 ```typescript
-import { defineStepFormPage } from '@scm/framework'
+import { defineStepFormPage } from '@app/framework'
 
 export default defineStepFormPage({
   title: '{模块名称}',
@@ -608,12 +608,12 @@ export default defineStepFormPage({
 - 按钮逻辑由引擎根据 `step_complete_status` 位标记自动控制，**禁止**手动实现
 - 暂存不校验必填，提交时全量校验
 
-## 3.15 场景模板 — 实时大厅（ScmHallPage）
+## 3.15 场景模板 — 实时大厅（HallPage）
 
-**适用**：开标大厅、评标大厅等全屏实时场景。
+**适用**：项目大厅、评审大厅等全屏实时场景。
 
 ```typescript
-import { defineHallPage } from '@scm/framework'
+import { defineHallPage } from '@app/framework'
 
 export default defineHallPage({
   title: '{大厅标题}',
@@ -626,7 +626,7 @@ export default defineHallPage({
       key: 'waiting', title: '等待阶段',
       views: {
         host: [ /* host 视图卡片 */ ],
-        supplier: [ /* 供应商视图卡片 */ ],
+        customer: [ /* 客户视图卡片 */ ],
         expert: [ /* 专家视图卡片 */ ]
       }
     },
@@ -645,7 +645,7 @@ export default defineHallPage({
 ## 3.16 actions.ts 生成模板
 
 ```typescript
-import { defineModule } from '@scm/framework'
+import { defineModule } from '@app/framework'
 
 export const {module}Module = defineModule({
   name: '{module}',
@@ -742,10 +742,10 @@ export default handlers
 
 | 维度 | master_data | business_doc | application_doc |
 |------|------------|-------------|----------------|
-| 列表引擎 | ScmListPage | ScmCardPage layout:'tab' | ScmCardPage layout:'vertical' |
+| 列表引擎 | DataListPage | DataCardPage layout:'tab' | DataCardPage layout:'vertical' |
 | 统计卡片 | 无 | Stat Card + loadAction | 无 |
-| 新建/编辑 | ScmDialog 弹窗 | ScmCardPage 独立页 | ScmCardPage 独立页 |
-| 详情 | ScmDrawer 抽屉 | ScmCardPage (含审批 Form Card) | ScmCardPage (含审批历史) |
+| 新建/编辑 | FormDialog 弹窗 | DataCardPage 独立页 | DataCardPage 独立页 |
+| 详情 | FormDrawer 抽屉 | DataCardPage (含审批 Form Card) | DataCardPage (含审批历史) |
 | 审批结果 | — | radio + dict + 单提交 | radio + dict + 单提交 |
 | operList | edit / delete | edit / submit / cancel (按状态) | edit / submit / withdraw (按状态) |
 

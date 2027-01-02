@@ -2,7 +2,7 @@
 
 > **层级**：L2 技术栈 profile，随栈规则挂载生效。
 > 前端代码写完后、提交前**必须逐条核对**。每条对应一个具体 grep/肉眼检查动作。与 frontend-rules.md 配套（本文=逐条检查动作，彼文=规则正文）。
-> 📎 参考示例（scm）：字段/接口示例来自 scm 参考实现。
+> 📎 参考示例（demo）：字段/接口示例为中性示例。
 
 ---
 
@@ -22,15 +22,15 @@
 
 | # | 检查项 | 检查方法 | 常见错误 |
 |---|--------|----------|----------|
-| F-10 | ScmListPage 操作列用 `__action__` + `rowActions`，不用 `hasRowAction` | grep `hasRowAction` 在 ListPage config 中应为空 | 列表页混用 CardPage 的 hasRowAction |
-| F-11 | ScmCardPage ListCard 操作列用 `hasRowAction: true`，不用 `__action__` 列 | 检查 CardPage 中的 ListCard tableColumns 无 `__action__` | CardPage 内列表加了 __action__ 列 |
-| F-12 | ScmListPage 事件是 `@row-click`，不是 `@row-action` | grep `@row-action` 应为空 | 事件名写错 |
-| F-13 | ScmCardPage 事件是 `@card-event`，ListCard 行操作走 card-event | 检查 vue 文件事件绑定 | 混用两种引擎的事件 |
-| F-14 | ScmDialog 用 `:visible` + `@update:visible`，ScmDrawer 用 `v-model:open` | grep 检查 | prop 名写错导致弹窗不关 |
+| F-10 | DataListPage 操作列用 `__action__` + `rowActions`，不用 `hasRowAction` | grep `hasRowAction` 在 ListPage config 中应为空 | 列表页混用 CardPage 的 hasRowAction |
+| F-11 | DataCardPage ListCard 操作列用 `hasRowAction: true`，不用 `__action__` 列 | 检查 CardPage 中的 ListCard tableColumns 无 `__action__` | CardPage 内列表加了 __action__ 列 |
+| F-12 | DataListPage 事件是 `@row-click`，不是 `@row-action` | grep `@row-action` 应为空 | 事件名写错 |
+| F-13 | DataCardPage 事件是 `@card-event`，ListCard 行操作走 card-event | 检查 vue 文件事件绑定 | 混用两种引擎的事件 |
+| F-14 | FormDialog 用 `:visible` + `@update:visible`，FormDrawer 用 `v-model:open` | grep 检查 | prop 名写错导致弹窗不关 |
 | F-15 | modalSelect 的 `listAction`/`listColumns`/`labelField`/`valueField`/`modalTitle`/`modalWidth`/`multiple` 在字段**顶层**，**禁止**放在 `props` 内 | 检查 modalSelect 字段的 `props` 内是否包含这些属性，必须全部移到顶层 | 包裹在 `props:{}` 内 → `field.listAction` 为 `undefined` → 弹窗不调接口 |
 | F-16 | 级联下拉（选项依赖另一字段值）必须用 `optionsAction`，**禁止**用 `dict` | 检查依赖外部参数的 select 字段是否用了 `dict` | `dict` 初始化时缓存不含参数，后续参数变更不触发重新加载 |
-| F-17 | ScmCardPage 的 `detail-id-key` 必须匹配后端详情接口参数名（非 `id` 时必须显式传入） | 检查后端 Controller detail 方法的 AO 参数名，与前端 `detail-id-key` 比对 | 默认 `'id'` → 后端收到 null → 校验报错"ID不能为空" |
-| F-18 | ScmCardPage 页面**禁止**在 `onMounted` 中手动调用详情接口（`executor.execute('xxx.detail')`） | grep vue 文件中的 `onMounted` + `detail` 调用 | 重复调用详情：框架 `loadAction` 已自动加载，手动再调浪费且可能覆盖 |
+| F-17 | DataCardPage 的 `detail-id-key` 必须匹配后端详情接口参数名（非 `id` 时必须显式传入） | 检查后端 Controller detail 方法的 AO 参数名，与前端 `detail-id-key` 比对 | 默认 `'id'` → 后端收到 null → 校验报错"ID不能为空" |
+| F-18 | DataCardPage 页面**禁止**在 `onMounted` 中手动调用详情接口（`executor.execute('xxx.detail')`） | grep vue 文件中的 `onMounted` + `detail` 调用 | 重复调用详情：框架 `loadAction` 已自动加载，手动再调浪费且可能覆盖 |
 | F-19 | modalSelect 单选（`multiple: false`）值仍为 `any[]` 数组，提交时必须 `Array.isArray` + `[0]` 解出 value/label | 检查 modalSelect 字段的 persist 提交代码 | 直接当对象取 `.value` → `undefined`，code/name 字段入库为空 |
 | F-20 | 级联下拉中上游字段变更时，`watch` 内**必须**同步清空下游字段的已选值 | 检查级联 watch 代码是否缺少清空逻辑 | 上游切了 org，下游 dept 还保留旧值 → 提交了错误关联数据 |
 
@@ -49,6 +49,7 @@
 | F-29 | Card>=3 时 layout:'anchor' | 检查 CardPage 的 layout 值 | 3个Card还用 vertical |
 | F-30 | 查询条件 dict 字段用 `dict:'dict.xxx'`，禁止 `options:[]` | grep `options:\[` | 硬编码下拉选项 |
 | F-31 | 表单 dict 字段用 `dict:'dict.xxx'`，禁止 `options:[]` | grep `options:\[` | 硬编码下拉选项 |
+| F-32 | 文案去 AI 味：无 emoji/感叹号堆叠、无空洞夸赞、无系统腔/翻译腔 | grep 文案字段中 emoji 与 `！`；逐条人工读（frontend-rules 1.6，ER-04） | "保存成功！🎉" 、'请确认您是否确定要…'、'操作成功完成' |
 
 ## 四、特殊字段检查（上传/时间/外部数据源）
 
@@ -61,8 +62,8 @@
 | F-36 | 日期字段 `props.valueFormat` 必须与后端类型匹配：LocalDate→`YYYY-MM-DD`，LocalDateTime→`YYYY-MM-DD HH:mm:ss` | 打开 AO.java 确认字段类型，比对前端 valueFormat | 后端是 LocalDate 前端用 `YYYY-MM-DD HH:mm:ss` |
 | F-37 | 日期范围查询字段命名必须以 `Arr` 结尾（如 `createTimeArr`），type 为 `dateRange` | 检查 queries 中日期范围字段 | 字段名不以 Arr 结尾，或 type 写成 `daterange`（小写） |
 | F-38 | 日期范围查询字段后端自动拆分为 `Start`/`End`，前端无需手动拆分 | 检查是否有手动拼 Start/End 的代码 | 前端手动拼接了 createTimeStart/createTimeEnd |
-| F-39 | 外部数据源 select/treeSelect **优先使用服务选择池接口**（`dict: 'srm.{resource}.xxxOptions'`），仅在选择池无覆盖时才用 `dict: 'srm.proxy.xxx'`（Proxy 为保留能力，不建议常规使用） | grep `srm.proxy` 检查是否有可替代的选择池接口 | 使用 Proxy 转发而本域选择池已有同等接口 |
-| F-39b | **不确定数据量的外部数据源禁止用下拉选择**，必须用 ScmDialog 查询列表弹窗（含搜索+分页+复选） | 检查 select/treeSelect 的数据源，数据量不可预估时（企业/用户/物料等）必须改为 Dialog+ListCard | 企业选择用 select 下拉，数据量大时卡死或无法定位 |
+| F-39 | 外部数据源 select/treeSelect **优先使用服务选择池接口**（`dict: 'dict.{resource}.xxxOptions'`），仅在选择池无覆盖时才用 `dict: 'dict.proxy.xxx'`（Proxy 为保留能力，不建议常规使用） | grep `dict.proxy` 检查是否有可替代的选择池接口 | 使用 Proxy 转发而本域选择池已有同等接口 |
+| F-39b | **不确定数据量的外部数据源禁止用下拉选择**，必须用 FormDialog 查询列表弹窗（含搜索+分页+复选） | 检查 select/treeSelect 的数据源，数据量不可预估时（企业/用户/商品等）必须改为 Dialog+ListCard | 企业选择用 select 下拉，数据量大时卡死或无法定位 |
 | F-40 | 外部数据源 select 必须 `props: { showSearch: true, filterOption: true }` | 检查外部数据源 select 的 props | 缺搜索过滤导致数据多时无法选择 |
 | F-41 | 外部数据源 treeSelect 必须 `props.fieldNames` 与后端返回结构一致 | 比对 treeSelect 的 fieldNames 与后端 DTO 字段名 | fieldNames 中 value/label/children 映射错误 |
 | F-42 | 外部数据源 select 带 `labelInValue: true` 时，必须有对应 hidden 字段存储 name | 检查 labelInValue 字段是否有配套 hidden 字段 | 选了值但提交时只有 code 没有 name |
@@ -76,8 +77,8 @@
 | F-50 | 每个路由都有对应的 .vue 文件 | 比对 router/modules/*.ts 与 views/ 目录 |
 | F-51 | 每个 .vue 引用的 config 文件都存在 | 检查 import 路径 |
 | F-52 | actions.ts 中每个 action 在 config 中被引用 | 逐个比对 action name |
-| F-53 | srmDictKeys 覆盖了页面中所有 dictType | 比对 dictType 出现的值与 srmDictKeys |
-| F-54 | 无已废弃引擎：ScmDetailPage → ScmCardPage, ScmFormPage → ScmCardPage | grep 检查 |
+| F-53 | dictKeys 覆盖了页面中所有 dictType | 比对 dictType 出现的值与 dictKeys |
+| F-54 | 无已废弃引擎：DataDetailPage → DataCardPage, DataFormPage → DataCardPage | grep 检查 |
 
 ---
 

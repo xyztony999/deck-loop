@@ -120,8 +120,8 @@
 
 **按钮排序**：编辑 -> 查看 -> 提交 -> 变更 -> 作废(danger) -> 删除(danger)
 
-**ScmListPage vs ScmCardPage ListCard**：
-| 维度 | ScmListPage | ScmCardPage ListCard |
+**DataListPage vs DataCardPage ListCard**：
+| 维度 | DataListPage | DataCardPage ListCard |
 |------|------------|---------------------|
 | 操作列方式 | `{ dataIndex: '__action__', type: 'action' }` | `hasRowAction: true` |
 
@@ -144,7 +144,7 @@
 **Card 分组硬规则**：
 1. 备注（textarea）+ 附件（upload）**必须**放在"基本信息"Card 内，不得单独拆出"附件信息"Card
 2. 备注在前、附件在后
-3. 物料行、供应商等行项数据拆分为独立 Card（`type: 'list'`）
+3. 商品行、客户等行项数据拆分为独立 Card（`type: 'list'`）
 4. 表单的 Card 总数通常 <=4 个
 
 ## 5.8 悬浮锚点导航
@@ -213,11 +213,11 @@
 
 | 数据特征 | 控件选择 | 示例 |
 |---------|---------|------|
-| 数据量确定且少（<100条） | select/treeSelect 下拉 | 字典枚举、供应商等级、审批状态 |
-| 数据量不可预估 | **ScmDialog 查询列表弹窗**（搜索+分页+复选） | 企业选择、用户选择、物料选择 |
+| 数据量确定且少（<100条） | select/treeSelect 下拉 | 字典枚举、客户等级、审批状态 |
+| 数据量不可预估 | **FormDialog 查询列表弹窗**（搜索+分页+复选） | 企业选择、用户选择、商品选择 |
 
-- **不确定数据量时禁止用下拉选择**：外部数据源（企业、用户、物料等）数据量可能很大，select 下拉会导致加载卡顿、无法定位目标
-- 查询列表弹窗模式：ScmDialog 内嵌 list card，含搜索输入框 + 分页列表 + 复选框，参考 UserSelectDialog 模板
+- **不确定数据量时禁止用下拉选择**：外部数据源（企业、用户、商品等）数据量可能很大，select 下拉会导致加载卡顿、无法定位目标
+- 查询列表弹窗模式：FormDialog 内嵌 list card，含搜索输入框 + 分页列表 + 复选框，参考 UserSelectDialog 模板
 - 确定数据量小的选择池（如本域筛选后的可选企业列表）可用 select，但需加 `showSearch: true`
 
 **数据选择器（左右分栏）**：
@@ -245,7 +245,7 @@
 
 ## 5.13 附件上传
 
-所有附件上传**必须**使用 `ScmUpload` 组件，**禁止**直接使用 `<a-upload>`。
+所有附件上传**必须**使用 `FileUpload` 组件，**禁止**直接使用 `<a-upload>`。
 
 | 规则 | 值 |
 |------|---|

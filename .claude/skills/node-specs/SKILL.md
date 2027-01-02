@@ -5,7 +5,7 @@ description: Node/NestJS+MongoDB 栈代码规格 - 契约冻结、模块组织�
 
 # Node/NestJS + MongoDB 栈 — 前端之外的后端代码规格
 
-> 层级：L2 技术栈 profile（node-nestjs-mongo）。📎 参考示例（deck-loop）来自参考实现；执行前按激活 profile manifest 槽位替换。
+> 层级：L2 技术栈 profile。📎 参考示例（demo）来自参考实现；执行前按激活 profile manifest 槽位替换。
 
 ## 专题索引
 

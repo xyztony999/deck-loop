@@ -1,9 +1,9 @@
 # Vue3 引擎栈 — 前端规则（frontend-rules，3-in-1）
 
 > **层级**：L2 技术栈 profile。激活含本栈的业务 profile 时由挂载机制生效。
-> 本文件合并自：scm-frontend-coding-rules（编码强约束）+ scm-ui-ue-rules（UI/UX 关键规则）+ scm-ui-checklist.yaml（UI 检查清单）。
+> 本文件由编码强约束、UI/UX 关键规则与 UI 检查清单合并整理。
 > **原 G2 前端条目覆盖对照**（编号不重复维护，内容以本文件+selfcheck 为准）：G2-70~74（引擎用法）↔ 第一部分 §3.1/§3.4 + selfcheck F-10~14；G2-80~89（UI/UX）↔ 第二部分 + selfcheck F-21~31；G2-95~99（文件完整性）↔ selfcheck F-50~54；G2-100~111（特殊字段）↔ 第一部分 §3.7 + selfcheck F-32~44；G2-60~65 前端侧检查方法 ↔ selfcheck F-01~07。
-> 三层拆分映射总表：`engine/02-profile-spec.md` §5。📎 参考示例（scm）：文中 `ScmXxx` 组件名/`srm.` 标识/`scm-frontend` 等专名来自 scm 参考实现（组件名是框架事实保留原样），项目级标识按 manifest 槽位替换。
+> 三层拆分映射总表：`engine/02-profile-spec.md` §5。📎 参考示例（demo）：文中 `DataXxx` 组件名/`dict.` 标识/`app-frontend` 等均为中性示例名，项目级标识按 manifest 槽位替换。
 
 ---
 
@@ -31,12 +31,12 @@
 ## 1.3 TypeScript
 
 - 所有 `.ts` / `.vue` 文件须通过 `vue-tsc` 类型检查
-- 页面 Schema 配置**必须**使用 `@scm/framework` 提供的类型定义
+- 页面 Schema 配置**必须**使用 `@app/framework` 提供的类型定义
 - **禁止** `any` 类型，除非标注 `// eslint-disable-next-line @typescript-eslint/no-explicit-any` 并附理由
 
 ## 1.4 组件导入
 
-- 框架组件统一从 `@scm/framework` 导入
+- 框架组件统一从 `@app/framework` 导入
 - **禁止**将框架组件复制到页面目录
 - **禁止**从 `ant-design-vue` 直接导入组件（图标和 `message`/`Modal.confirm` 例外）
 
@@ -45,6 +45,26 @@
 - 数据通过 `props` 或 `pageContext` **传入**
 - 事件通过 `emit` **上报**
 - **禁止**在框架组件中引入 `useRoute` / `useRouter`
+
+---
+
+## 1.6 用户可见文案（去 AI 味）
+
+> 机制源：engine-rules.md **ER-04**。范围 = 页面全部用户可见文案：`message` / `Modal.confirm` / 校验提示 / placeholder / 空状态 / 按钮文字，以及后端透传展示的错误消息。代码注释不在范围。
+
+三类禁令（出现即 Gate 2 不通过）：
+
+| 禁令 | 反例 | 正例 |
+|------|------|------|
+| emoji/装饰符与感叹号堆叠 | `message.success('保存成功！🎉🎉')`；`'网络异常！！'` | `message.success('已保存')`；`'网络异常，请稍后重试'` |
+| 空洞夸赞 / 同义反复 | `'操作成功，太棒了！'`；`'请确认您是否确定要执行删除此机构的操作'` | `'已保存'`；`'确认删除该机构？'` |
+| 系统腔 / 翻译腔 | `'数据提交失败，发生错误'`；`'该记录不存在'` | `'保存失败：网络超时，请重试'`；`'未找到该机构，可能已被删除'` |
+
+自查（提交前 + Gate 2）：
+
+- [ ] 全局搜索文案字段（`message` / `Modal` / `placeholder`）中的 emoji 与 `！`/`!` → 0 命中（豁免：营销/欢迎页等非功能性文案，需注明）
+- [ ] 每条提示读一遍：说清了**结果 / 原因 / 下一步**吗？删掉不携带信息量的词
+- [ ] 错误提示给用户视角与出路，不直出系统术语（"校验失败""异常码 E-xx"）
 
 ---
 
@@ -79,24 +99,24 @@ src/views/{domain}/{resource}/
 
 | 页面类型 | 引擎 |
 |---------|------|
-| 列表页 | `ScmListPage` |
-| 表单页 | `ScmCardPage` |
-| 详情页 | `ScmCardPage` |
-| 审批页 | `ScmCardPage` |
-| 分步表单 | 多路由 `ScmCardPage` |
-| 实时大厅 | `ScmHallPage` |
-| 弹窗 | `ScmDialog` |
-| 抽屉 | `ScmDrawer` |
+| 列表页 | `DataListPage` |
+| 表单页 | `DataCardPage` |
+| 详情页 | `DataCardPage` |
+| 审批页 | `DataCardPage` |
+| 分步表单 | 多路由 `DataCardPage` |
+| 实时大厅 | `HallPage` |
+| 弹窗 | `FormDialog` |
+| 抽屉 | `FormDrawer` |
 
 - **禁止**直接使用 `<a-modal>` / `<a-drawer>`
 - **禁止**手写页面骨架结构
 
 ## 3.2 Config 驱动
 
-所有配置必须使用 `@scm/framework` 的 `define` 系列辅助函数：
+所有配置必须使用 `@app/framework` 的 `define` 系列辅助函数：
 
 ```typescript
-import { defineListPage, defineCardPage, defineHallPage, defineDialog, defineDrawer } from '@scm/framework'
+import { defineListPage, defineCardPage, defineHallPage, defineDialog, defineDrawer } from '@app/framework'
 ```
 
 - **禁止**在 template 中硬编码字段列表、表格列、查询条件
@@ -161,7 +181,7 @@ import { defineListPage, defineCardPage, defineHallPage, defineDialog, defineDra
   modalTitle: '选择代理机构',
   modalWidth: 900,
   multiple: false,
-  listAction: 'scheme.agencyOptions',
+  listAction: 'org.agencyOptions',
   listQueries: [
     { field: 'keyword', label: '代理机构名称', type: 'input' },
   ],
@@ -181,10 +201,10 @@ import { defineListPage, defineCardPage, defineHallPage, defineDialog, defineDra
 使用 `dict` 或 `optionsAction` 加载树形数据，通过 `props.showSearch` 开启搜索。不需 `labelInValue` 或 `fieldNames`（treeSelect 组件内置支持树形结构）。
 
 ```typescript
-{ field: 'purchaseOrgCode', label: '采购组织', type: 'treeSelect', span: 1,
-  dict: 'scheme.orgOptions',
+{ field: 'orgUnitCode', label: '所属机构', type: 'treeSelect', span: 1,
+  dict: 'org.orgOptions',
   props: { showSearch: true },
-  placeholder: '请选择采购组织',
+  placeholder: '请选择所属机构',
 }
 ```
 
@@ -196,8 +216,8 @@ import { defineListPage, defineCardPage, defineHallPage, defineDialog, defineDra
 
 **config.ts** — 字段 B 声明 `optionsAction` + 空 `optionsParams: {}`：
 ```typescript
-{ field: 'purchaseDeptId', label: '采购部门', type: 'select', span: 1,
-  optionsAction: 'scheme.deptOptions',
+{ field: 'managedDeptId', label: '所属部门', type: 'select', span: 1,
+  optionsAction: 'org.deptOptions',
   optionsParams: {},  // 运行时被替换为 reactive 对象
   props: { showSearch: true, filterOption: true, labelInValue: true },
 }
@@ -210,14 +230,14 @@ const deptParams = reactive<Record<string, any>>({})
 const deptField = (schema.cards
   ?.find((c: any) => c.key === 'basic') as any)
   ?.config?.fields
-  ?.find((f: any) => f.field === 'purchaseDeptId')
+  ?.find((f: any) => f.field === 'managedDeptId')
 if (deptField) (deptField as any).optionsParams = deptParams
 
-watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
+watch(() => pageRef.value?.formData?.orgUnitCode, (orgCode) => {
   deptParams.companyId = orgCode || ''
   // 级联清空：上游变更时清空下游已选值
   if (pageRef.value?.formData) {
-    pageRef.value.formData.purchaseDeptId = undefined
+    pageRef.value.formData.managedDeptId = undefined
   }
 })
 ```
@@ -226,7 +246,7 @@ watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
 - **必须**使用 `optionsAction`（支持 `optionsParams` 动态传参）
 - 参数名必须与后端接口一致（如 `companyId` 而非 `orgCode`），对照服务选择池文档确认
 
-### ScmCardPage 分步表单
+### DataCardPage 分步表单
 
 - `detailIdKey` 默认值为 `'id'`，若后端详情接口参数名不是 `id`（如 `schemeId`），**必须**显式传入 `detail-id-key="schemeId"`
 - **禁止**在 `onMounted` 中手动调用详情接口 — 框架的 `loadAction` 已自动根据 `detailId` 加载
@@ -245,7 +265,7 @@ watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
 
 # 第二部分：UI/UX 关键规则
 
-> 从 scm-ui-ue-rules.md 提取 CRITICAL 和 HIGH 优先级规则。
+> 保留 UI/UX 关键规则中 CRITICAL 和 HIGH 优先级条目。
 
 ---
 
@@ -309,7 +329,7 @@ watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
 - F-02: 字段 3 列布局（`itemsPerRow:3`），textarea/upload 自动占满行
 - F-03: 备注 + 附件必须在"基本信息"Card 末尾，不得单独拆"附件信息"Card
 - F-04: Card 数 >= 3 自动开启悬浮锚点导航（Teleport 到 body）
-- F-05: 长表单页使用 `ScmCardPage layout:'anchor'`
+- F-05: 长表单页使用 `DataCardPage layout:'anchor'`
 
 ---
 
@@ -326,7 +346,7 @@ watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
 - M-01: Modal `maskClosable: false`，`destroyOnClose: true`
 - M-02: 选择器底部：取消（默认）+ 确定（primary，未选时 disabled）
 - M-03: 选择器禁止在操作列加"选择"按钮，只用首列复选框
-- M-04: ScmDrawer/ScmDialog 拥有独立 pageContext，与父页面完全隔离
+- M-04: FormDrawer/FormDialog 拥有独立 pageContext，与父页面完全隔离
 
 ---
 
@@ -343,7 +363,7 @@ watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
 
 # 第三部分：UI 检查清单
 
-> 从 scm-ui-checklist.yaml 转换为 Markdown checklist。每次前端 UI 改动后逐条核对。
+> 由 UI 检查清单整理为 Markdown checklist。每次前端 UI 改动后逐条核对。
 
 ---
 
@@ -393,7 +413,7 @@ watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
 - [ ] F-02 字段 3 列布局，textarea/upload 自动占满行
 - [ ] F-03 备注+附件在"基本信息"Card 末尾
 - [ ] F-04 Card>=3 自动开启悬浮锚点导航（Teleport 到 body）
-- [ ] F-05 长表单页使用 ScmCardPage layout:'anchor'
+- [ ] F-05 长表单页使用 DataCardPage layout:'anchor'
 
 ## 详情页
 - [ ] D-01 sticky 标题栏 + 关闭按钮
@@ -404,7 +424,7 @@ watch(() => pageRef.value?.formData?.purchaseOrgCode, (orgCode) => {
 - [ ] M-01 Modal maskClosable:false，destroyOnClose:true
 - [ ] M-02 选择器底部按钮正确
 - [ ] M-03 选择器禁止操作列"选择"按钮
-- [ ] M-04 ScmDialog/ScmDrawer 拥有独立 pageContext
+- [ ] M-04 FormDialog/FormDrawer 拥有独立 pageContext
 
 ## Mock 数据
 - [ ] MK-01 列表 mock 至少 1 行长文本 >=30 字

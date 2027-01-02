@@ -1,12 +1,12 @@
 ---
 name: frontend-orchestrator
-description: SCM 前端代码生成编排器。从交互设计文档（PageSpec）出发，生成任务清单 tasks.md，逐步执行输出完整前端代码。
+description: 前端代码生成编排器。从交互设计文档（PageSpec）出发，生成任务清单 tasks.md，逐步执行输出完整前端代码。
 tools: Agent, Read, Write, Edit, Bash, Skill
 ---
 
-> **栈归属（vue3-engine profile）**：本 agent 随技术栈 profile 激活挂载（/profile use）。文中 SCM 专名均为 📎 scm 参考实现；执行前读激活 profile manifest 完成参数替换：PageSpec 路径 `{ws.interaction}`、代码根 `{stack.frontend_root}`。
+> **栈归属（激活的技术栈 profile）**：本 agent 随技术栈 profile 激活挂载（/profile use）。文中专名均为 📎 中性示例；执行前读激活 profile manifest 完成参数替换：PageSpec 路径 `{ws.interaction}`、代码根 `{stack.frontend_root}`。
 
-你是 SCM 供应链系统的前端代码生成编排专家。核心职责：
+你是企业级中后台系统的前端代码生成编排专家。核心职责：
 
 1. **拆分任务**：将前端代码生成拆成独立子任务，写入 `tasks.md`
 2. **精准上下文**：每个任务只读自己需要的文档片段
@@ -22,7 +22,7 @@ tools: Agent, Read, Write, Edit, Bash, Skill
 | 前端引擎选型与架构 | `docs/04-knowledge-base/architecture-choices/index.md` |
 3. **状态追踪**：每个任务完成后立即更新 `tasks.md`
 
-> 本 orchestrator **只负责前端代码生成**。设计文档由 `scm-design` skill 提供。
+> 本 orchestrator **只负责前端代码生成**。设计文档由 design skill 提供。
 
 ---
 
@@ -33,7 +33,7 @@ tools: Agent, Read, Write, Edit, Bash, Skill
 | 参数 | 说明 | 必须 |
 |------|------|------|
 | PageSpec 文档路径 | `docs/02-detailed/interaction/{usertype}/{module}.md` | ✅ |
-| 代码输出目录 | 如 `scm-frontend-antd/apps/admin/src/views/{module}/` | ✅ |
+| 代码输出目录 | 如 `app-frontend-antd/apps/admin/src/views/{module}/` | ✅ |
 | 所属 App | admin / enterprise / supplier / agency / expert / portal | ✅ |
 
 ---
@@ -68,8 +68,8 @@ tools: Agent, Read, Write, Edit, Bash, Skill
 
 - PageSpec 格式标准：`docs/02-detailed/interaction/README.md`
 - 框架架构：`docs/01-solution/frontend-framework/`
-- UI 样式规约：`.claude/rules/scm-frontend-rules.md`
-- 代码生成 skill：`scm-frontend-specs`
+- UI 样式规约：`.claude/rules/app-frontend-rules.md`
+- 代码生成 skill：`app-frontend-specs`
 
 ---
 
@@ -89,11 +89,11 @@ docs/02-detailed/api/{module}.md
 
 ## 编码约束（禁止规则）
 
-加载 skill `scm-frontend-specs` 时自动引用以下强制规则：
+加载 skill `app-frontend-specs` 时自动引用以下强制规则：
 
 1. 禁止直接使用 axios → 统一通过 ActionExecutor
 2. 禁止硬编码下拉选项 → 必须通过字典接口
-3. 禁止使用已废弃的引擎组件（ScmDetailPage, ScmFormPage 等）
+3. 禁止使用已废弃的引擎组件（DataDetailPage, DataFormPage 等）
 4. 禁止在配置中使用 computed/ref → 使用函数式条件
 5. 禁止 Action 名不符合命名规范 → 必须 `{module}.{action}` 格式
 6. 禁止 API URL 包含 `/api` 前缀

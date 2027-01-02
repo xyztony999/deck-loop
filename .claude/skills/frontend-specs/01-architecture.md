@@ -20,12 +20,12 @@
 ## 1.3 TypeScript
 
 - 所有 `.ts` / `.vue` 文件须通过 `vue-tsc` 类型检查
-- 页面 Schema 配置**必须**使用 `@scm/framework` 提供的类型定义
+- 页面 Schema 配置**必须**使用 `@app/framework` 提供的类型定义
 - **禁止** `any` 类型，除非标注 `// eslint-disable-next-line @typescript-eslint/no-explicit-any` 并附理由
 
 ## 1.4 组件导入
 
-- 框架组件（引擎、卡片、字段、工具函数）统一从 `@scm/framework` 导入
+- 框架组件（引擎、卡片、字段、工具函数）统一从 `@app/framework` 导入
 - **禁止**将框架组件复制到页面目录
 - **禁止**从 `ant-design-vue` 直接导入组件（应通过框架字段类型间接使用），以下例外：
   - 图标（`@ant-design/icons-vue`）
@@ -48,7 +48,7 @@
 src/views/{domain}/{resource}/
   index.vue                  # 页面入口（引入 Schema，传入引擎，处理页面级事件）
   actions.ts                 # 接口调用配置（defineModule 定义）
-  {Module}List.config.ts     # 列表页 Schema 配置（ScmListPage / ScmCardPage）
+  {Module}List.config.ts     # 列表页 Schema 配置（DataListPage / DataCardPage）
   {Module}Dialog.config.ts   # 弹窗表单 Schema（如有）
   {Module}Detail.config.ts   # 抽屉详情 Schema（如有）
 ```
@@ -75,7 +75,7 @@ src/router/
 
 1. 引入 Schema 配置（`XxxList.config.ts` / `XxxPage.config.ts`）
 2. 引入 `actions.ts`
-3. 传入引擎组件（`<ScmListPage>` / `<ScmCardPage>`）
+3. 传入引擎组件（`<DataListPage>` / `<DataCardPage>`）
 4. 处理页面级事件（弹窗打开、抽屉打开、路由跳转等）
 
 **禁止**在 `index.vue` 中：直接调用接口、手写页面结构、写业务逻辑
